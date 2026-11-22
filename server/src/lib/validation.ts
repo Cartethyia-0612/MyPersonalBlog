@@ -9,6 +9,38 @@ export function isHttpUrl(value: string): boolean {
   }
 }
 
+/** Accept only a bare http(s) origin, matching SITE_URL's startup rules. */
+export function parseHttpOrigin(value: string): string | null {
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    if (url.username || url.password) return null
+    if (url.pathname !== '/' || url.search || url.hash) return null
+    return url.origin
+  } catch {
+    return null
+  }
+}
+
+export function hasUrlCredentials(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return Boolean(url.username || url.password)
+  } catch {
+    return false
+  }
+}
+
+export const optionalOriginUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(
+    (value) => value === '' || parseHttpOrigin(value) !== null,
+    '请输入不含路径、查询、凭据的 http(s) origin',
+  )
+  .transform((value) => (value ? (parseHttpOrigin(value) as string) : ''))
+
 /** Accept an external http(s) image or a file served from our own uploads. */
 export function isImageReference(value: string): boolean {
   if (!value) return true

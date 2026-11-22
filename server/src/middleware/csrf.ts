@@ -1,7 +1,7 @@
 import type { Request, RequestHandler, Response } from 'express'
 
 import type { AppConfig } from '../config'
-import { CSRF_COOKIE, clearAuthCookies, readCookie, setCsrfCookie } from '../lib/cookies'
+import { CSRF_COOKIE, readCookie, setCsrfCookie } from '../lib/cookies'
 import { randomToken, timingSafeEqualString } from '../lib/crypto'
 import { AppError } from '../lib/errors'
 
@@ -67,7 +67,6 @@ export function createRequireCsrfMiddleware(config: AppConfig): RequestHandler {
     if (SAFE_METHODS.has(req.method.toUpperCase())) return next()
 
     if (!originAllowed(req, config) || !fetchSiteAllowed(req)) {
-      clearAuthCookies(res, config)
       return next(new AppError(403, 'CSRF_ORIGIN_REJECTED', '请求来源未通过安全校验'))
     }
 

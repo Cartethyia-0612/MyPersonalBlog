@@ -3,7 +3,13 @@ import { z } from 'zod'
 
 import type { Db } from '../db'
 import { parseBody } from '../lib/http'
-import { imageReferenceSchema, isHttpUrl, optionalHttpUrlSchema } from '../lib/validation'
+import {
+  hasUrlCredentials,
+  imageReferenceSchema,
+  isHttpUrl,
+  optionalHttpUrlSchema,
+  optionalOriginUrlSchema,
+} from '../lib/validation'
 import {
   getAboutContent,
   getFooterSettings,
@@ -23,9 +29,7 @@ const sitePatchSchema = z
     description: z.string().trim().max(300).optional(),
     icon: imageReferenceSchema.optional(),
     author: z.string().trim().max(60).optional(),
-    siteUrl: optionalHttpUrlSchema
-      .optional()
-      .transform((value) => (value ? value.replace(/\/+$/, '') : value)),
+    siteUrl: optionalOriginUrlSchema.optional(),
   })
   .strict()
 
@@ -47,7 +51,12 @@ const footerPatchSchema = z
   })
   .strict()
 
-const metingApiSchema = z.string().trim().max(2048).refine(isHttpUrl, '请输入有效的 http(s) 地址')
+const metingApiSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(isHttpUrl, '请输入有效的 http(s) 地址')
+  .refine((value) => !hasUrlCredentials(value), 'Meting 地址不能包含账号密码')
 
 const musicPatchSchema = z
   .object({

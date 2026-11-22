@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import BrandMark from '@/components/BrandMark.vue'
@@ -39,6 +39,13 @@ watch(
     iconFailed.value = false
   },
 )
+
+function handleDocumentKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && menuOpen.value) menuOpen.value = false
+}
+
+onMounted(() => document.addEventListener('keydown', handleDocumentKeydown))
+onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeydown))
 </script>
 
 <template>

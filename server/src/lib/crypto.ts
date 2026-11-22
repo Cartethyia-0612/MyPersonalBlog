@@ -58,8 +58,15 @@ export function verifySignedPayload<T extends SignedPayload>(
   }
 }
 
+let cachedTotpSecret: string | null = null
+let cachedTotpKey: Buffer | null = null
+
 function deriveTotpKey(secret: string): Buffer {
-  return crypto.scryptSync(secret, 'esrs-totp-secret-v1', 32)
+  if (cachedTotpKey && cachedTotpSecret === secret) return cachedTotpKey
+  const key = crypto.scryptSync(secret, 'esrs-totp-secret-v1', 32)
+  cachedTotpSecret = secret
+  cachedTotpKey = key
+  return key
 }
 
 /** Encrypt a TOTP secret for storage at rest using AES-256-GCM. */

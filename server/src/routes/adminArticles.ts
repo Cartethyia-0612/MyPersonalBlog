@@ -24,6 +24,10 @@ const articleSchema = z.object({
   status: z.enum(['draft', 'published']).default('draft'),
 })
 
+const updateArticleSchema = articleSchema.extend({
+  revision: z.number().int().min(1),
+})
+
 function parseId(value: string): number {
   const id = Number(value)
   if (!Number.isInteger(id) || id < 1) {
@@ -68,7 +72,7 @@ export function createAdminArticlesRouter(db: Db): Router {
   })
 
   router.put('/:id', (req, res) => {
-    const input = parseBody(articleSchema, req)
+    const input = parseBody(updateArticleSchema, req)
     const article = updateArticle(db, parseId(req.params.id), input)
     res.json({ article })
   })

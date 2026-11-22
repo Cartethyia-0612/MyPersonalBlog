@@ -7,6 +7,7 @@ import BrandMark from '@/components/BrandMark.vue'
 import { adminApi } from '@/lib/adminApi'
 import { toErrorMessage } from '@/lib/errors'
 import { useSeo } from '@/lib/seo'
+import { parseHttpOrigin } from '@/lib/url'
 import { useSiteStore } from '@/stores/site'
 import { useToastStore } from '@/stores/toast'
 import type { AdminSettings } from '@/types/admin'
@@ -68,6 +69,12 @@ async function saveSettings(): Promise<void> {
     error.value = '站点名称不能为空'
     return
   }
+  const normalizedSiteUrl = form.site.siteUrl.trim() ? parseHttpOrigin(form.site.siteUrl) : ''
+  if (normalizedSiteUrl === null) {
+    error.value =
+      '站点 URL 必须是纯 origin，例如 https://blog.example.com，不能带路径、查询或账号密码'
+    return
+  }
   saving.value = true
   try {
     const records = form.footer.virtualRecords
@@ -79,7 +86,7 @@ async function saveSettings(): Promise<void> {
       return
     }
     const settings = await adminApi.updateSettings({
-      site: { ...form.site },
+      site: { ...form.site, siteUrl: normalizedSiteUrl },
       footer: { ...form.footer, virtualRecords: records },
       music: { ...form.music },
     })
@@ -245,7 +252,9 @@ useSeo(() => ({
                   placeholder="https://blog.example.com"
                 />
                 <span class="hint"
-                  >用于 canonical 与 SEO 推送；留空则使用服务端 SITE_URL 配置。</span
+                  >仅填纯 origin，如
+                  https://blog.example.com；不能带路径、查询或账号密码。留空则使用服务端
+                  SITE_URL。</span
                 >
               </label>
             </div>

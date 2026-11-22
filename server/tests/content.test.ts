@@ -132,6 +132,7 @@ describe('public content APIs', () => {
         summary: '更新后的摘要',
         tags: ['Vue'],
         status: 'draft',
+        revision: created.body.article.revision as number,
       })
     expect(updated.status).toBe(200)
     expect(updated.body.article.title).toBe('Vue 3 博客：更新版')
@@ -148,6 +149,37 @@ describe('public content APIs', () => {
     expect(removed.status).toBe(200)
     const gone = await agent.get(`/api/admin/articles/${id}`)
     expect(gone.status).toBe(404)
+  })
+
+  it('rejects a stale article save with a revision conflict', async () => {
+    const { agent, csrfToken } = await setupAdmin()
+
+    const created = await agent
+      .post('/api/admin/articles')
+      .set('X-CSRF-Token', csrfToken)
+      .send({ title: '并发保存', contentMd: '初始正文', status: 'draft' })
+    expect(created.status).toBe(201)
+    const id = created.body.article.id as number
+    const revision = created.body.article.revision as number
+
+    const first = await agent
+      .put(`/api/admin/articles/${id}`)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ title: '标签页 A', contentMd: 'A 的正文', status: 'draft', revision })
+    expect(first.status).toBe(200)
+    expect(first.body.article.revision).toBe(revision + 1)
+
+    const stale = await agent
+      .put(`/api/admin/articles/${id}`)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ title: '标签页 B', contentMd: 'B 的正文', status: 'draft', revision })
+    expect(stale.status).toBe(409)
+    expect(stale.body.error.code).toBe('ARTICLE_CONFLICT')
+
+    const detail = await agent.get(`/api/admin/articles/${id}`)
+    expect(detail.body.article.title).toBe('标签页 A')
+    expect(detail.body.article.contentMd).toBe('A 的正文')
+    expect(detail.body.article.revision).toBe(revision + 1)
   })
 
   it('rejects duplicate slugs and unsafe cover URLs', async () => {
@@ -315,6 +347,35 @@ describe('settings and about APIs', () => {
       .set('X-CSRF-Token', csrfToken)
       .send({ site: { siteUrl: 'javascript:alert(1)' } })
     expect(invalid.status).toBe(400)
+
+    for (const siteUrl of [
+      'https://blog.example.com/path',
+      'https://blog.example.com/?query=1',
+      'https://user:pass@blog.example.com',
+    ]) {
+      const response = await agent
+        .put('/api/admin/settings')
+        .set('X-CSRF-Token', csrfToken)
+        .send({ site: { siteUrl } })
+      expect(response.status, siteUrl).toBe(400)
+    }
+
+    const invalidMeting = await agent
+      .put('/api/admin/settings')
+      .set('X-CSRF-Token', csrfToken)
+      .send({ music: { apiBase: 'https://user:pass@meting.example.com/api' } })
+    expect(invalidMeting.status).toBe(400)
+
+    const siteRow = testContext.db
+      .prepare("SELECT value_json FROM settings WHERE key = 'site'")
+      .get() as { value_json: string }
+    const storedSite = JSON.parse(siteRow.value_json) as Record<string, unknown>
+    storedSite.siteUrl = 'https://user:pass@blog.example.com/path'
+    testContext.db
+      .prepare("UPDATE settings SET value_json = ? WHERE key = 'site'")
+      .run(JSON.stringify(storedSite))
+    const publicSite = await request(testContext.app).get('/api/site')
+    expect(publicSite.body.site.siteUrl).toBe('')
 
     const invalidVirtualRecordUrl = await agent
       .put('/api/admin/settings')

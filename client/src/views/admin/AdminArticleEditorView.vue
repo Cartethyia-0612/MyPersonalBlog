@@ -1,6 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { onBeforeRouteLeave, RouterLink, useRoute, useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import {
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+  RouterLink,
+  useRoute,
+  useRouter,
+} from 'vue-router'
 
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import MarkdownEditor from '@/components/admin/MarkdownEditor.vue'
@@ -36,6 +42,8 @@ const initialized = ref(false)
 const baseline = ref('')
 const coverInput = ref<HTMLInputElement | null>(null)
 const publishedAt = ref<string | null>(null)
+const revision = ref<number | null>(null)
+let loadToken = 0
 
 const currentStatusLabel = computed(() => (form.status === 'published' ? '已发布' : '草稿'))
 const pageTitle = computed(() => form.title.trim() || (isEditing.value ? '编辑文章' : '新建文章'))
@@ -77,6 +85,7 @@ function fillForm(article: {
   coverUrl: string
   tags: string[]
   status: ArticleStatus
+  revision: number
   publishedAt: string | null
 }): void {
   form.title = article.title
@@ -85,19 +94,38 @@ function fillForm(article: {
   form.contentMd = article.contentMd
   form.coverUrl = article.coverUrl
   form.status = article.status
+  revision.value = article.revision
   publishedAt.value = article.publishedAt
   tagsInput.value = article.tags.join(', ')
   markClean()
 }
 
+function resetForm(): void {
+  form.title = ''
+  form.slug = ''
+  form.summary = ''
+  form.contentMd = ''
+  form.coverUrl = ''
+  form.status = 'draft'
+  tagsInput.value = ''
+  revision.value = null
+  publishedAt.value = null
+  error.value = ''
+  markClean()
+}
+
 async function loadArticle(): Promise<void> {
+  const token = ++loadToken
   loadFailed.value = false
   if (!isEditing.value) {
+    loading.value = false
+    resetForm()
     initialized.value = true
     markClean()
     return
   }
   if (!Number.isInteger(articleId.value) || articleId.value < 1) {
+    loading.value = false
     error.value = '文章 ID 不合法'
     loadFailed.value = true
     initialized.value = true
@@ -108,13 +136,17 @@ async function loadArticle(): Promise<void> {
   error.value = ''
   try {
     const result = await adminApi.getArticle(articleId.value)
+    if (token !== loadToken) return
     fillForm(result.article)
   } catch (err) {
+    if (token !== loadToken) return
     error.value = toErrorMessage(err, '文章加载失败')
     loadFailed.value = true
   } finally {
-    initialized.value = true
-    loading.value = false
+    if (token === loadToken) {
+      initialized.value = true
+      loading.value = false
+    }
   }
 }
 
@@ -148,7 +180,10 @@ async function save(statusOverride?: ArticleStatus): Promise<void> {
     }
 
     if (isEditing.value) {
-      const result = await adminApi.updateArticle(articleId.value, payload)
+      const result = await adminApi.updateArticle(articleId.value, {
+        ...payload,
+        revision: revision.value ?? 0,
+      })
       fillForm(result.article)
       toast.notify(nextStatus === 'published' ? '文章已更新并发布' : '草稿已保存', 'success')
     } else {
@@ -220,6 +255,17 @@ function handleBeforeUnload(event: BeforeUnloadEvent): void {
 onBeforeRouteLeave(() => {
   if (!dirty.value) return true
   return window.confirm('当前文章有未保存的修改，确定离开吗？')
+})
+
+onBeforeRouteUpdate(() => {
+  if (!dirty.value) return true
+  return window.confirm('当前文章有未保存的修改，确定切换文章吗？')
+})
+
+watch(articleId, () => {
+  if (route.name === 'admin-article-edit' || route.name === 'admin-article-new') {
+    void loadArticle()
+  }
 })
 
 onMounted(() => {

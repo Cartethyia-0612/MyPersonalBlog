@@ -1,4 +1,5 @@
 import type { Db } from '../db'
+import { parseHttpOrigin } from '../lib/validation'
 
 export interface SiteSettings {
   name: string
@@ -81,7 +82,11 @@ function readSetting<T extends object>(db: Db, key: string, fallback: T): T {
 }
 
 export function getSiteSettings(db: Db): SiteSettings {
-  return readSetting(db, 'site', DEFAULT_SITE_SETTINGS)
+  const stored = readSetting(db, 'site', DEFAULT_SITE_SETTINGS)
+  return {
+    ...stored,
+    siteUrl: stored.siteUrl ? (parseHttpOrigin(stored.siteUrl) ?? '') : '',
+  }
 }
 
 interface StoredFooterSettings extends Partial<FooterSettings> {
@@ -163,9 +168,29 @@ export function saveSetting<T extends object>(db: Db, key: string, value: T): vo
   ).run(key, JSON.stringify(value), new Date().toISOString())
 }
 
+const FEED_REVISION_KEY = 'feed_revision'
+
+export function getFeedRevision(db: Db): string {
+  const value = readSetting(db, FEED_REVISION_KEY, { updatedAt: '' })
+  return typeof value.updatedAt === 'string' ? value.updatedAt : ''
+}
+
+/** Bump when any content that appears in the RSS feed changes (including deletions). */
+export function touchFeedRevision(db: Db): string {
+  const updatedAt = new Date().toISOString()
+  saveSetting(db, FEED_REVISION_KEY, { updatedAt })
+  return updatedAt
+}
+
 export function updateSiteSettings(db: Db, patch: Partial<SiteSettings>): SiteSettings {
-  const next = { ...getSiteSettings(db), ...patch }
+  const current = getSiteSettings(db)
+  const next: SiteSettings = {
+    ...current,
+    ...patch,
+    siteUrl: parseHttpOrigin(patch.siteUrl ?? current.siteUrl) ?? '',
+  }
   saveSetting(db, 'site', next)
+  touchFeedRevision(db)
   return next
 }
 

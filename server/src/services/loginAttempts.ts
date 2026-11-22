@@ -58,14 +58,26 @@ export function recordFailedAttempt(db: Db, key: string, kind: string): void {
   db.prepare(
     'INSERT INTO login_attempts (attempt_key, kind, success, created_at) VALUES (?, ?, 0, ?)',
   ).run(key, kind, now)
-  pruneOldAttempts(db)
 }
 
 export function clearFailedAttempts(db: Db, key: string): void {
   db.prepare('DELETE FROM login_attempts WHERE attempt_key = ? AND success = 0').run(key)
 }
 
-export function pruneOldAttempts(db: Db): void {
+/** Delete old attempts in bounded batches; call periodically rather than per login. */
+export function pruneOldAttempts(db: Db): number {
   const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-  db.prepare('DELETE FROM login_attempts WHERE created_at < ?').run(cutoff)
+  let removed = 0
+  while (true) {
+    const rows = db
+      .prepare('SELECT id FROM login_attempts WHERE created_at < ? ORDER BY id LIMIT 500')
+      .all(cutoff) as Array<{ id: number }>
+    if (rows.length === 0) break
+    const ids = rows.map((row) => row.id)
+    const placeholders = ids.map(() => '?').join(', ')
+    removed += db
+      .prepare(`DELETE FROM login_attempts WHERE id IN (${placeholders})`)
+      .run(...ids).changes
+  }
+  return removed
 }

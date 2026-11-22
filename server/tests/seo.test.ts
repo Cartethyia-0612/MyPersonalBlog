@@ -110,6 +110,20 @@ describe('SEO public endpoints', () => {
     expect(response.text).toContain('https://blog.example.com/articles/rss-entry')
     expect(response.text).toContain('RSS &amp; &lt;文章&gt;')
     expect(response.text).not.toContain('rss-draft')
+
+    const unchanged = await request(testContext.app).get('/rss.xml')
+    expect(unchanged.text).toBe(response.text)
+
+    const published = testContext.db
+      .prepare("SELECT id FROM articles WHERE slug = 'rss-entry'")
+      .get() as { id: number }
+    const removed = await agent
+      .delete(`/api/admin/articles/${published.id}`)
+      .set('X-CSRF-Token', csrf)
+    expect(removed.status).toBe(200)
+    const afterRemoval = await request(testContext.app).get('/rss.xml')
+    expect(afterRemoval.text).not.toBe(response.text)
+    expect(afterRemoval.text).not.toContain('/articles/rss-entry')
   })
 
   it('serves robots.txt with admin/api disallow and sitemap reference', async () => {
@@ -267,6 +281,58 @@ describe('SEO push', () => {
     expect(url).toContain('token=baidu-test-token-123')
     expect(url).toContain('site=https%3A%2F%2Fblog.example.com')
   })
+
+  it('pushes the complete archive across provider batch limits', async () => {
+    const { testContext, agent, csrf } = await setupAdmin()
+    await setPublicSiteUrl(agent, csrf)
+    await agent
+      .put('/api/admin/seo')
+      .set('X-CSRF-Token', csrf)
+      .send({ baiduToken: 'baidu-test-token-123' })
+
+    const insert = testContext.db.prepare(
+      `INSERT INTO articles
+       (slug, title, summary, content_md, cover_url, tags_json, status, published_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'published', ?, ?, ?)`,
+    )
+    testContext.db.transaction(() => {
+      for (let index = 0; index < 2001; index += 1) {
+        const stamp = new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString()
+        insert.run(
+          `archive-${index}`,
+          `归档文章 ${index}`,
+          '摘要',
+          '正文',
+          '',
+          '[]',
+          stamp,
+          stamp,
+          stamp,
+        )
+      }
+    })()
+
+    const batches: number[] = []
+    const fetchMock = vi.fn(async (_url: string, options: RequestInit) => {
+      const lines = String(options.body).split('\n').filter(Boolean)
+      batches.push(lines.length)
+      return new Response(JSON.stringify({ success: lines.length, remain: 100 }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const response = await agent
+      .post('/api/admin/seo/baidu')
+      .set('X-CSRF-Token', csrf)
+      .send({})
+      .timeout(20_000)
+    expect(response.status).toBe(200)
+    expect(response.body.log.urlCount).toBe(2005)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(batches).toEqual([2000, 5])
+  }, 20_000)
 
   it('validates key formats and supports clear flags', async () => {
     const { agent, csrf } = await setupAdmin()

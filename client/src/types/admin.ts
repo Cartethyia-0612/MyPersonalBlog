@@ -29,6 +29,7 @@ export type ArticleInput = {
   coverUrl: string
   tags: string[]
   status: ArticleStatus
+  revision?: number
 }
 
 export type FriendInput = {

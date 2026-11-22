@@ -11,6 +11,8 @@ fs.mkdirSync(config.uploadDir, { recursive: true })
 const db = openDatabase(config.dbPath)
 deleteExpiredSessions(db)
 pruneOldAttempts(db)
+const attemptPruneTimer = setInterval(() => pruneOldAttempts(db), 60 * 60 * 1000)
+attemptPruneTimer.unref()
 
 const app = createApp({ config, db })
 

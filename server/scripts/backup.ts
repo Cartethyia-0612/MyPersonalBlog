@@ -5,10 +5,34 @@ import Database from 'better-sqlite3'
 
 import { config } from '../src/config'
 
+function countFiles(root: string): number {
+  let count = 0
+  const stack = [root]
+  while (stack.length > 0) {
+    const current = stack.pop() as string
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      if (entry.isDirectory()) stack.push(path.join(current, entry.name))
+      else if (entry.isFile()) count += 1
+    }
+  }
+  return count
+}
+
 async function main(): Promise<void> {
   if (!fs.existsSync(config.dbPath)) {
     throw new Error(`数据库不存在：${config.dbPath}。请先运行 pnpm setup。`)
   }
+
+  let uploadsStat: fs.Stats | undefined
+  try {
+    uploadsStat = fs.statSync(config.uploadDir)
+  } catch {
+    uploadsStat = undefined
+  }
+  if (!uploadsStat?.isDirectory()) {
+    throw new Error(`上传目录不存在或不是目录：${config.uploadDir}`)
+  }
+  fs.accessSync(config.uploadDir, fs.constants.R_OK)
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-')
   const backupsRoot = path.join(config.projectRoot, 'backups')
@@ -52,13 +76,25 @@ async function main(): Promise<void> {
       fs.rmSync(`${dbTarget}${suffix}`, { force: true })
     }
 
-    if (fs.existsSync(config.uploadDir)) {
-      fs.cpSync(config.uploadDir, uploadsTarget, { recursive: true })
+    fs.mkdirSync(uploadsTarget, { recursive: true })
+    for (const entry of fs.readdirSync(config.uploadDir)) {
+      fs.cpSync(path.join(config.uploadDir, entry), path.join(uploadsTarget, entry), {
+        recursive: true,
+      })
     }
 
     fs.writeFileSync(
       path.join(staging, '.complete'),
-      JSON.stringify({ createdAt: new Date().toISOString(), database: 'blog.db' }, null, 2),
+      JSON.stringify(
+        {
+          createdAt: new Date().toISOString(),
+          database: 'blog.db',
+          uploads: 'uploads',
+          uploadsFileCount: countFiles(uploadsTarget),
+        },
+        null,
+        2,
+      ),
       { mode: 0o600 },
     )
     fs.renameSync(staging, target)

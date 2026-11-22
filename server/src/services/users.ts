@@ -159,3 +159,7 @@ export function touchSession(db: Db, sessionId: string, lastSeenAt: string): voi
 export function revokeOtherSessions(db: Db, userId: number, currentSessionId: string): void {
   db.prepare('DELETE FROM sessions WHERE user_id = ? AND id <> ?').run(userId, currentSessionId)
 }
+
+export function revokeAllSessions(db: Db): number {
+  return db.prepare('DELETE FROM sessions').run().changes
+}

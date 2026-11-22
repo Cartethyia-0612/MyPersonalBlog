@@ -185,6 +185,34 @@ describe('admin authentication', () => {
     expect(response.body.error.code).toBe('CSRF_ORIGIN_REJECTED')
   })
 
+  it('does not log out an authenticated browser on a disallowed Origin', async () => {
+    const { agent, csrfToken, context: testContext } = await createAgentContext()
+    context = testContext
+    await seedAdmin(testContext.db)
+    const authedCsrf = await loginAsAdmin(agent, csrfToken, testContext.db)
+
+    const rejected = await agent
+      .put('/api/admin/settings')
+      .set('X-CSRF-Token', authedCsrf)
+      .set('Origin', 'https://evil.example')
+      .send({ site: { tagline: 'should-not-save' } })
+    expect(rejected.status).toBe(403)
+    expect(rejected.body.error.code).toBe('CSRF_ORIGIN_REJECTED')
+    const clearedCookies = (rejected.headers['set-cookie'] as unknown as string[] | undefined) ?? []
+    expect(clearedCookies.some((cookie) => cookie.startsWith('eshi_session=;'))).toBe(false)
+    expect(clearedCookies.some((cookie) => cookie.startsWith('eshi_csrf=;'))).toBe(false)
+
+    const session = await agent.get('/api/auth/session')
+    expect(session.body.authenticated).toBe(true)
+
+    const allowed = await agent
+      .put('/api/admin/settings')
+      .set('X-CSRF-Token', authedCsrf)
+      .set('Origin', 'http://localhost:5173')
+      .send({ site: { tagline: 'allowed' } })
+    expect(allowed.status).toBe(200)
+  })
+
   it('supports TOTP setup, enablement, and two-step login', async () => {
     const { agent, csrfToken, context: testContext } = await createAgentContext()
     context = testContext

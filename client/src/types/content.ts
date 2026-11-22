@@ -36,6 +36,7 @@ export interface ArticleSummary {
   coverUrl: string
   tags: string[]
   status: ArticleStatus
+  revision: number
   publishedAt: string | null
   createdAt: string
   updatedAt: string

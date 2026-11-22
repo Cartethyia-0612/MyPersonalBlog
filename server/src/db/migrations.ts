@@ -160,4 +160,18 @@ export const migrations: Migration[] = [
         ON articles(status, published_at DESC, id DESC);
     `,
   },
+  {
+    version: 7,
+    name: 'review_20261122_hardening',
+    sql: `
+      ALTER TABLE articles ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+      CREATE INDEX idx_login_attempts_created ON login_attempts(created_at);
+      CREATE TABLE seo_push_progress (
+        provider TEXT PRIMARY KEY CHECK (provider IN ('indexnow', 'baidu')),
+        fingerprint TEXT NOT NULL,
+        cursor_url TEXT,
+        updated_at TEXT NOT NULL
+      );
+    `,
+  },
 ]

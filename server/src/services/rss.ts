@@ -1,6 +1,6 @@
 import type { AppConfig } from '../config'
 import type { Db } from '../db'
-import { getSiteSettings, resolveSiteUrl } from './settings'
+import { getFeedRevision, getSiteSettings, resolveSiteUrl } from './settings'
 
 const FEED_LIMIT = 50
 const SUMMARY_LENGTH = 160
@@ -9,9 +9,10 @@ interface RssArticleRow {
   slug: string
   title: string
   summary: string
-  content_md: string
   tags_json: string
   published_at: string
+  updated_at: string
+  content_md?: string
 }
 
 function escapeXml(value: string): string {
@@ -60,19 +61,40 @@ export function buildRssXml(db: Db, config: AppConfig): string {
   const description = site.description || site.tagline || '个人技术札记'
   const articles = db
     .prepare(
-      `SELECT slug, title, summary, content_md, tags_json, published_at
+      `SELECT slug, title, summary, tags_json, published_at, updated_at
        FROM articles
        WHERE status = 'published' AND published_at IS NOT NULL
-       ORDER BY published_at DESC
+       ORDER BY published_at DESC, id DESC
        LIMIT ?`,
     )
     .all(FEED_LIMIT) as RssArticleRow[]
+
+  const missingSummarySlugs = articles
+    .filter((article) => !article.summary.trim())
+    .map((article) => article.slug)
+  if (missingSummarySlugs.length > 0) {
+    const placeholders = missingSummarySlugs.map(() => '?').join(', ')
+    const bodies = db
+      .prepare(`SELECT slug, content_md FROM articles WHERE slug IN (${placeholders})`)
+      .all(...missingSummarySlugs) as Array<{ slug: string; content_md: string }>
+    const bodyBySlug = new Map(bodies.map((row) => [row.slug, row.content_md]))
+    for (const article of articles) {
+      if (!article.summary.trim()) article.content_md = bodyBySlug.get(article.slug) ?? ''
+    }
+  }
+
+  const latestArticleUpdate = articles.reduce(
+    (latest, article) => (article.updated_at > latest ? article.updated_at : latest),
+    '',
+  )
+  const lastBuildDate = getFeedRevision(db) || latestArticleUpdate || new Date(0).toISOString()
 
   const items = articles
     .map((article) => {
       const link = `${base}/articles/${encodeURIComponent(article.slug)}`
       const pubDate = new Date(article.published_at)
-      const summary = article.summary || stripMarkdown(article.content_md).slice(0, SUMMARY_LENGTH)
+      const summary =
+        article.summary.trim() || stripMarkdown(article.content_md ?? '').slice(0, SUMMARY_LENGTH)
       const lines = [
         '    <item>',
         `      <title>${escapeXml(article.title)}</title>`,
@@ -99,7 +121,7 @@ export function buildRssXml(db: Db, config: AppConfig): string {
     `    <link>${escapeXml(base)}</link>`,
     `    <description>${escapeXml(description)}</description>`,
     '    <language>zh-CN</language>',
-    `    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>`,
+    `    <lastBuildDate>${new Date(lastBuildDate).toUTCString()}</lastBuildDate>`,
     '    <generator>ESRS Tech Notes</generator>',
     `    <atom:link href="${escapeXml(`${base}/rss.xml`)}" rel="self" type="application/rss+xml" />`,
     items,

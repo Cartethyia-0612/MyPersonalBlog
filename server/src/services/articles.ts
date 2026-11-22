@@ -1,5 +1,6 @@
 import type { Db } from '../db'
 import { AppError } from '../lib/errors'
+import { touchFeedRevision } from './settings'
 
 export type ArticleStatus = 'draft' | 'published'
 
@@ -12,6 +13,7 @@ interface ArticleRow {
   cover_url: string
   tags_json: string
   status: ArticleStatus
+  revision: number
   published_at: string | null
   created_at: string
   updated_at: string
@@ -20,7 +22,7 @@ interface ArticleRow {
 type ArticleSummaryRow = Omit<ArticleRow, 'content_md'>
 
 const ARTICLE_SUMMARY_COLUMNS = `id, slug, title, summary, cover_url, tags_json,
-  status, published_at, created_at, updated_at`
+  status, revision, published_at, created_at, updated_at`
 
 export interface ArticleSummary {
   id: number
@@ -30,6 +32,7 @@ export interface ArticleSummary {
   coverUrl: string
   tags: string[]
   status: ArticleStatus
+  revision: number
   publishedAt: string | null
   createdAt: string
   updatedAt: string
@@ -47,6 +50,7 @@ export interface ArticleInput {
   coverUrl: string
   tags: string[]
   status: ArticleStatus
+  revision?: number
 }
 
 export interface Paginated<T> {
@@ -81,6 +85,7 @@ function toSummary(row: ArticleSummaryRow): ArticleSummary {
     coverUrl: row.cover_url,
     tags: parseTags(row.tags_json),
     status: row.status,
+    revision: row.revision,
     publishedAt: row.published_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -179,6 +184,7 @@ export function createArticle(db: Db, input: ArticleInput): ArticleDetail {
   const row = db
     .prepare('SELECT * FROM articles WHERE id = ?')
     .get(Number(result.lastInsertRowid)) as ArticleRow
+  touchFeedRevision(db)
   return toDetail(row)
 }
 
@@ -186,6 +192,11 @@ export function updateArticle(db: Db, id: number, input: ArticleInput): ArticleD
   const existing = db.prepare('SELECT * FROM articles WHERE id = ?').get(id) as
     ArticleRow | undefined
   if (!existing) throw new AppError(404, 'ARTICLE_NOT_FOUND', '文章不存在')
+
+  if (!Number.isInteger(input.revision) || (input.revision ?? 0) < 1) {
+    throw new AppError(400, 'REVISION_REQUIRED', '保存请求缺少文章版本，请刷新后重试')
+  }
+  const expectedRevision = input.revision as number
 
   const title = input.title.trim()
   if (!title) throw new AppError(400, 'INVALID_ARTICLE', '文章标题不能为空')
@@ -205,30 +216,46 @@ export function updateArticle(db: Db, id: number, input: ArticleInput): ArticleD
   const summary = input.summary.trim() || deriveSummary(input.contentMd)
   const now = new Date().toISOString()
 
-  db.prepare(
-    `UPDATE articles
-     SET slug = ?, title = ?, summary = ?, content_md = ?, cover_url = ?,
-         tags_json = ?, status = ?, published_at = ?, updated_at = ?
-     WHERE id = ?`,
-  ).run(
-    slug,
-    title,
-    summary,
-    input.contentMd,
-    input.coverUrl.trim(),
-    JSON.stringify(normalizeTags(input.tags)),
-    status,
-    publishedAt,
-    now,
-    id,
-  )
+  const result = db
+    .prepare(
+      `UPDATE articles
+       SET slug = ?, title = ?, summary = ?, content_md = ?, cover_url = ?,
+           tags_json = ?, status = ?, revision = revision + 1,
+           published_at = ?, updated_at = ?
+       WHERE id = ? AND revision = ?`,
+    )
+    .run(
+      slug,
+      title,
+      summary,
+      input.contentMd,
+      input.coverUrl.trim(),
+      JSON.stringify(normalizeTags(input.tags)),
+      status,
+      publishedAt,
+      now,
+      id,
+      expectedRevision,
+    )
 
-  return toDetail(db.prepare('SELECT * FROM articles WHERE id = ?').get(id) as ArticleRow)
+  if (result.changes === 0) {
+    const current = db.prepare('SELECT revision FROM articles WHERE id = ?').get(id) as
+      { revision: number } | undefined
+    if (!current) throw new AppError(404, 'ARTICLE_NOT_FOUND', '文章不存在')
+    throw new AppError(409, 'ARTICLE_CONFLICT', '文章已在另一个标签页更新，请刷新后重试', {
+      currentRevision: current.revision,
+    })
+  }
+
+  const row = db.prepare('SELECT * FROM articles WHERE id = ?').get(id) as ArticleRow
+  touchFeedRevision(db)
+  return toDetail(row)
 }
 
 export function deleteArticle(db: Db, id: number): void {
   const result = db.prepare('DELETE FROM articles WHERE id = ?').run(id)
   if (result.changes === 0) throw new AppError(404, 'ARTICLE_NOT_FOUND', '文章不存在')
+  touchFeedRevision(db)
 }
 
 export function getArticleById(db: Db, id: number): ArticleDetail | undefined {

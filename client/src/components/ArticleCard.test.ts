@@ -21,6 +21,7 @@ const article: ArticleSummary = {
   coverUrl: '',
   tags: ['Vue', '测试'],
   status: 'published',
+  revision: 1,
   publishedAt: '2026-11-09T00:00:00.000Z',
   createdAt: '2026-11-09T00:00:00.000Z',
   updatedAt: '2026-11-09T00:00:00.000Z',

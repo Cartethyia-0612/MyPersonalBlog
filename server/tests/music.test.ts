@@ -194,6 +194,50 @@ describe('music API', () => {
     expect(response.body.error.code).toBe('METING_TOO_LARGE')
   })
 
+  it('cancels the upstream body on HTTP errors and declared oversized responses', async () => {
+    const { testContext, agent, csrf } = await setupAdmin()
+    const created = await agent
+      .post('/api/admin/music/playlists')
+      .set('X-CSRF-Token', csrf)
+      .send({ name: '取消测试', server: 'netease', playlistId: 'cancel', visible: true })
+    const id = created.body.playlist.id as number
+
+    const httpCancel = vi.fn()
+    const httpBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('upstream failure'))
+        controller.close()
+      },
+      cancel: httpCancel,
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(httpBody, { status: 503 })))
+    const httpError = await request(testContext.app).get(`/api/music/playlists/${id}`)
+    expect(httpError.status).toBe(502)
+    expect(httpCancel).toHaveBeenCalledTimes(1)
+
+    const lengthCancel = vi.fn()
+    const lengthBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(1))
+        controller.close()
+      },
+      cancel: lengthCancel,
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(lengthBody, {
+          status: 200,
+          headers: { 'content-length': String(5 * 1024 * 1024 + 1) },
+        }),
+      ),
+    )
+    const tooLarge = await request(testContext.app).get(`/api/music/playlists/${id}`)
+    expect(tooLarge.status).toBe(502)
+    expect(tooLarge.body.error.code).toBe('METING_TOO_LARGE')
+    expect(lengthCancel).toHaveBeenCalledTimes(1)
+  })
+
   it('returns a friendly error when Meting fails', async () => {
     const { testContext, agent, csrf } = await setupAdmin()
     vi.stubGlobal(

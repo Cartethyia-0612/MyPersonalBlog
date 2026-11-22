@@ -28,6 +28,7 @@ describe('database migrations', () => {
     expect(tables).toContain('seo_push_logs')
     expect(tables).toContain('used_tokens')
     expect(tables).toContain('totp_login_uses')
+    expect(tables).toContain('seo_push_progress')
     const tokenColumns = db
       .prepare('PRAGMA table_info(used_tokens)')
       .all()
@@ -38,6 +39,11 @@ describe('database migrations', () => {
       .all()
       .map((row) => (row as { name: string }).name)
     expect(userColumns).toContain('credential_version')
+    const articleColumns = db
+      .prepare('PRAGMA table_info(articles)')
+      .all()
+      .map((row) => (row as { name: string }).name)
+    expect(articleColumns).toContain('revision')
 
     const settingsCount = db.prepare('SELECT COUNT(*) AS count FROM settings').get() as {
       count: number

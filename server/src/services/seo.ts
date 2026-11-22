@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import type { AppConfig } from '../config'
 import type { Db } from '../db'
 import { AppError } from '../lib/errors'
@@ -130,7 +132,7 @@ export function buildSitemapEntries(db: Db, config: AppConfig): SitemapEntry[] {
     .prepare(
       `SELECT slug, published_at, updated_at FROM articles
        WHERE status = 'published' AND published_at IS NOT NULL
-       ORDER BY published_at DESC`,
+       ORDER BY published_at DESC, id DESC`,
     )
     .all() as ArticleSitemapRow[]
 
@@ -315,30 +317,156 @@ function assertCanPush(base: string): void {
   }
 }
 
-function pushTargets(db: Db, config: AppConfig, limit: number): string[] {
-  return buildSitemapEntries(db, config)
-    .slice(0, limit)
-    .map((entry) => entry.loc)
+type PushProvider = 'indexnow' | 'baidu'
+
+interface PushBatchResult {
+  accepted: number
+  success: boolean
+  statusCode: number | null
+  message: string
 }
 
-export async function pushToIndexNow(db: Db, config: AppConfig): Promise<SeoPushLog> {
-  const seo = getSeoSettings(db)
-  if (!seo.indexNowKey) {
-    throw new AppError(400, 'SEO_KEY_MISSING', '请先配置 IndexNow Key')
-  }
-  const base = getBaseSiteUrl(db, config)
-  assertCanPush(base)
-  const urls = pushTargets(db, config, MAX_INDEXNOW_URLS)
-  const payload = {
-    host: new URL(base).host,
-    key: seo.indexNowKey,
-    keyLocation: `${base}/${seo.indexNowKey}.txt`,
-    urlList: urls,
+interface PushProgress {
+  fingerprint: string
+  cursorUrl: string | null
+}
+
+interface PushPlan {
+  fingerprint: string
+  total: number
+  urls: string[]
+  remaining: number
+}
+
+interface PushRunResult {
+  submitted: number
+  total: number
+  remaining: number
+  success: boolean
+  statusCode: number | null
+  message: string
+}
+
+function getPushProgress(db: Db, provider: PushProvider): PushProgress | undefined {
+  const row = db
+    .prepare('SELECT fingerprint, cursor_url FROM seo_push_progress WHERE provider = ?')
+    .get(provider) as { fingerprint: string; cursor_url: string | null } | undefined
+  return row ? { fingerprint: row.fingerprint, cursorUrl: row.cursor_url } : undefined
+}
+
+function savePushProgress(
+  db: Db,
+  provider: PushProvider,
+  fingerprint: string,
+  cursorUrl: string,
+): void {
+  db.prepare(
+    `INSERT INTO seo_push_progress (provider, fingerprint, cursor_url, updated_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(provider) DO UPDATE SET
+       fingerprint = excluded.fingerprint,
+       cursor_url = excluded.cursor_url,
+       updated_at = excluded.updated_at`,
+  ).run(provider, fingerprint, cursorUrl, new Date().toISOString())
+}
+
+function planPush(db: Db, config: AppConfig, provider: PushProvider, limit: number): PushPlan {
+  const entries = buildSitemapEntries(db, config)
+  const fingerprint = createHash('sha256')
+    .update(entries.map((entry) => entry.loc).join('\n'))
+    .digest('hex')
+  const progress = getPushProgress(db, provider)
+  let start = 0
+  if (progress?.fingerprint === fingerprint && progress.cursorUrl) {
+    const cursorIndex = entries.findIndex((entry) => entry.loc === progress.cursorUrl)
+    if (cursorIndex >= 0) start = cursorIndex + 1
   }
 
+  const batch = entries.slice(start, start + limit)
+  return {
+    fingerprint,
+    total: entries.length,
+    urls: batch.map((entry) => entry.loc),
+    remaining: Math.max(0, entries.length - start - batch.length),
+  }
+}
+
+async function runPush(
+  db: Db,
+  config: AppConfig,
+  provider: PushProvider,
+  limit: number,
+  send: (urls: string[]) => Promise<PushBatchResult>,
+): Promise<PushRunResult> {
+  let submitted = 0
   let statusCode: number | null = null
-  let success = false
-  let message = ''
+
+  while (true) {
+    const plan = planPush(db, config, provider, limit)
+    if (plan.urls.length === 0) {
+      return {
+        submitted,
+        total: plan.total,
+        remaining: 0,
+        success: true,
+        statusCode,
+        message:
+          submitted > 0
+            ? `已推送全部 ${submitted} 个 URL`
+            : `全部 ${plan.total} 个 URL 均已推送，无需重复提交`,
+      }
+    }
+
+    const result = await send(plan.urls)
+    statusCode = result.statusCode
+    if (!result.success) {
+      const remaining = plan.remaining + plan.urls.length
+      return {
+        submitted,
+        total: plan.total,
+        remaining,
+        success: false,
+        statusCode,
+        message: `已提交 ${submitted}/${plan.total} 个 URL，剩余 ${remaining} 个：${result.message}`,
+      }
+    }
+
+    const accepted = Math.max(0, Math.min(plan.urls.length, Math.floor(result.accepted)))
+    if (accepted > 0) {
+      savePushProgress(db, provider, plan.fingerprint, plan.urls[accepted - 1])
+      submitted += accepted
+    }
+
+    if (accepted < plan.urls.length) {
+      const remaining = plan.remaining + (plan.urls.length - accepted)
+      return {
+        submitted,
+        total: plan.total,
+        remaining,
+        success: true,
+        statusCode,
+        message: `已提交 ${submitted}/${plan.total} 个 URL，剩余 ${remaining} 个：${result.message}`,
+      }
+    }
+
+    if (plan.remaining === 0) {
+      return {
+        submitted,
+        total: plan.total,
+        remaining: 0,
+        success: true,
+        statusCode,
+        message: `已推送全部 ${submitted} 个 URL`,
+      }
+    }
+  }
+}
+
+async function sendIndexNowBatch(
+  seo: { indexNowKey: string },
+  base: string,
+  urls: string[],
+): Promise<PushBatchResult> {
   try {
     const response = await fetch(INDEXNOW_ENDPOINT, {
       method: 'POST',
@@ -346,35 +474,40 @@ export async function pushToIndexNow(db: Db, config: AppConfig): Promise<SeoPush
         'content-type': 'application/json',
         'user-agent': 'EsrsBlog/1.0 (+IndexNow)',
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        host: new URL(base).host,
+        key: seo.indexNowKey,
+        keyLocation: `${base}/${seo.indexNowKey}.txt`,
+        urlList: urls,
+      }),
       signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
     })
-    statusCode = response.status
     const text = (await response.text()).trim()
-    success = response.status === 200 || response.status === 202
-    message = success
-      ? `IndexNow 已接受 ${urls.length} 个 URL（HTTP ${response.status}）`
-      : text.slice(0, 300) || `IndexNow 返回 HTTP ${response.status}`
+    const success = response.status === 200 || response.status === 202
+    return {
+      accepted: success ? urls.length : 0,
+      success,
+      statusCode: response.status,
+      message: success
+        ? `IndexNow 已接受 ${urls.length} 个 URL（HTTP ${response.status}）`
+        : text.slice(0, 300) || `IndexNow 返回 HTTP ${response.status}`,
+    }
   } catch (error) {
-    message = error instanceof Error ? `IndexNow 推送失败：${error.message}` : 'IndexNow 推送失败'
+    return {
+      accepted: 0,
+      success: false,
+      statusCode: null,
+      message: error instanceof Error ? `IndexNow 推送失败：${error.message}` : 'IndexNow 推送失败',
+    }
   }
-
-  return recordPushLog(db, 'indexnow', urls.length, success, statusCode, message)
 }
 
-export async function pushToBaidu(db: Db, config: AppConfig): Promise<SeoPushLog> {
-  const seo = getSeoSettings(db)
-  if (!seo.baiduToken) {
-    throw new AppError(400, 'SEO_KEY_MISSING', '请先配置百度推送 Token')
-  }
-  const base = getBaseSiteUrl(db, config)
-  assertCanPush(base)
-  const urls = pushTargets(db, config, MAX_BAIDU_URLS)
-  const endpoint = `${BAIDU_ENDPOINT}?site=${encodeURIComponent(base)}&token=${encodeURIComponent(seo.baiduToken)}`
-
-  let statusCode: number | null = null
-  let success = false
-  let message = ''
+async function sendBaiduBatch(
+  token: string,
+  base: string,
+  urls: string[],
+): Promise<PushBatchResult> {
+  const endpoint = `${BAIDU_ENDPOINT}?site=${encodeURIComponent(base)}&token=${encodeURIComponent(token)}`
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -385,7 +518,6 @@ export async function pushToBaidu(db: Db, config: AppConfig): Promise<SeoPushLog
       body: urls.join('\n'),
       signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
     })
-    statusCode = response.status
     const text = await response.text()
     let payload: Record<string, unknown> | null = null
     try {
@@ -395,18 +527,74 @@ export async function pushToBaidu(db: Db, config: AppConfig): Promise<SeoPushLog
     }
 
     if (response.status === 200 && payload && !payload.error) {
-      success = true
-      const successCount = payload.success ?? '?'
+      const rawAccepted = payload.success
+      const accepted =
+        typeof rawAccepted === 'number' && Number.isFinite(rawAccepted)
+          ? Math.max(0, Math.min(urls.length, rawAccepted))
+          : urls.length
       const remain = payload.remain ?? '?'
-      message = `百度已接受 ${String(successCount)} 个 URL，剩余配额 ${String(remain)}`
-    } else if (payload?.error) {
-      message = `百度推送失败：${String(payload.error)}`
-    } else {
-      message = text.slice(0, 300) || `百度推送返回 HTTP ${response.status}`
+      return {
+        accepted,
+        success: true,
+        statusCode: response.status,
+        message: `百度已接受 ${accepted} 个 URL，剩余配额 ${String(remain)}`,
+      }
+    }
+
+    return {
+      accepted: 0,
+      success: false,
+      statusCode: response.status,
+      message: payload?.error
+        ? `百度推送失败：${String(payload.error)}`
+        : text.slice(0, 300) || `百度推送返回 HTTP ${response.status}`,
     }
   } catch (error) {
-    message = error instanceof Error ? `百度推送失败：${error.message}` : '百度推送失败'
+    return {
+      accepted: 0,
+      success: false,
+      statusCode: null,
+      message: error instanceof Error ? `百度推送失败：${error.message}` : '百度推送失败',
+    }
   }
+}
 
-  return recordPushLog(db, 'baidu', urls.length, success, statusCode, message)
+export async function pushToIndexNow(db: Db, config: AppConfig): Promise<SeoPushLog> {
+  const seo = getSeoSettings(db)
+  if (!seo.indexNowKey) {
+    throw new AppError(400, 'SEO_KEY_MISSING', '请先配置 IndexNow Key')
+  }
+  const base = getBaseSiteUrl(db, config)
+  assertCanPush(base)
+  const result = await runPush(db, config, 'indexnow', MAX_INDEXNOW_URLS, (urls) =>
+    sendIndexNowBatch(seo, base, urls),
+  )
+  return recordPushLog(
+    db,
+    'indexnow',
+    result.submitted,
+    result.success,
+    result.statusCode,
+    result.message,
+  )
+}
+
+export async function pushToBaidu(db: Db, config: AppConfig): Promise<SeoPushLog> {
+  const seo = getSeoSettings(db)
+  if (!seo.baiduToken) {
+    throw new AppError(400, 'SEO_KEY_MISSING', '请先配置百度推送 Token')
+  }
+  const base = getBaseSiteUrl(db, config)
+  assertCanPush(base)
+  const result = await runPush(db, config, 'baidu', MAX_BAIDU_URLS, (urls) =>
+    sendBaiduBatch(seo.baiduToken, base, urls),
+  )
+  return recordPushLog(
+    db,
+    'baidu',
+    result.submitted,
+    result.success,
+    result.statusCode,
+    result.message,
+  )
 }

@@ -42,9 +42,18 @@ export function verifyTotpCodeWithStep(secret: string, code: string): number | n
   const normalized = code.replace(/\s+/g, '')
   if (!/^\d{6}$/.test(normalized)) return null
   try {
-    const delta = authenticator.checkDelta(normalized, secret)
+    // Use exactly one clock reading for both verification and the replay key.
+    // checkDelta() otherwise reads its own epoch, and a boundary crossing
+    // between the two reads stores the wrong 30-second step.
+    const epoch = Date.now()
+    const verifier = authenticator.create({
+      ...authenticator.allOptions(),
+      epoch,
+      window: 1,
+    })
+    const delta = verifier.checkDelta(normalized, secret)
     if (delta === null) return null
-    return Math.floor(Date.now() / (TOTP_PERIOD_SECONDS * 1000)) + delta
+    return Math.floor(epoch / (TOTP_PERIOD_SECONDS * 1000)) + delta
   } catch {
     return null
   }

@@ -264,9 +264,18 @@ function normalizeTracks(payload: unknown, playlistId: string): MusicTrack[] {
   return tracks
 }
 
+async function cancelResponseBody(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel()
+  } catch {
+    // The body may already be disturbed or unsupported by the fetch polyfill.
+  }
+}
+
 async function readResponseText(response: Response): Promise<string> {
   const length = Number(response.headers.get('content-length') ?? 0)
   if (length && length > MAX_RESPONSE_BYTES) {
+    await cancelResponseBody(response)
     throw new AppError(502, 'METING_TOO_LARGE', '音乐服务返回的数据过大')
   }
 
@@ -331,6 +340,7 @@ async function fetchPlaylistTracksUncached(
     }
 
     if (!response.ok) {
+      await cancelResponseBody(response)
       throw new AppError(502, 'METING_HTTP_ERROR', `音乐服务返回异常状态（${response.status}）`)
     }
 
