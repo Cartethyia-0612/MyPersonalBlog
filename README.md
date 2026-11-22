@@ -31,12 +31,12 @@
 
 - 密码登录 + Cap 人机验证 + 可选 TOTP 两步验证
 - 「记住该浏览器」：默认登录凭据保留 1 天，勾选后延长至 30 天
-- 仪表盘、文章管理 / Markdown 编辑器 / 草稿与发布
+- 仪表盘、文章管理 / Markdown 编辑器 / 草稿与发布；保存使用 revision，多标签页冲突返回 409 并保留未保存内容
 - 关于页编辑、友链管理、站点 Icon 上传
-- 全局设置：站点身份、站点 URL、站点 Icon、作者、页脚备案
-- 页脚备案：虚拟备案地址列表可增删，自定义显示文本与链接
+- 全局设置：站点身份、纯 origin 站点 URL、站点 Icon、作者、页脚备案
+- 页脚备案：虚拟备案地址列表可增删，自定义显示文本与链接；公安备案链接按备案号自动生成
 - 音乐管理：Meting API 地址、固定歌单 CRUD、曲目预览
-- SEO 管理：sitemap 状态、IndexNow Key、百度 Token、推送状态与历史
+- SEO 管理：sitemap 状态、IndexNow Key、百度 Token、分批覆盖完整归档的推送进度与历史
 - 安全设置：修改密码、TOTP 启停；修改密码时吊销其他设备的会话
 - 登录设备管理：记录浏览器、系统（含 HarmonyOS / OpenHarmony）、IP、登录时间与最近活动，可单独下线其他设备或一键退登所有设备
 - 修改密码、启停 TOTP、下线设备等敏感操作会弹出人机验证，服务端校验一次性 token
@@ -45,6 +45,7 @@
 ### 安全与合规
 
 - 后台密码 bcrypt 哈希存储（cost 12）；密码按 UTF-8 字节限制为 72 字节以内
+- `pnpm revoke-sessions` 可显式吊销全部会话；更换 `APP_SECRET` 不会自动让已有会话失效
 - TOTP 登录 challenge 与 30 秒时间步均只能使用一次；密码 / MFA 变更会使旧 challenge 失效
 - 登录接入 Cap（`capjs-core` + `cap-widget`）HashWX 人机验证；`used_tokens` 表记录 challenge nonce 与一次性 token，二者均单次消费，重放请求直接拒绝
 - 敏感操作需要重新完成人机验证；token 与当前用户绑定，登录 token 与敏感操作 token 互相隔离
@@ -172,7 +173,7 @@ HOST=127.0.0.1
 
 | 变量                                | 必填     | 说明                                                                                           |
 | ----------------------------------- | -------- | ---------------------------------------------------------------------------------------------- |
-| `APP_SECRET`                        | 是       | ≥32 字符，用于会话挑战签名与 TOTP 密钥加密；部署后不要更换，否则 TOTP 无法解密                 |
+| `APP_SECRET`                        | 是       | ≥32 字符，用于挑战签名与 TOTP 密钥加密；更换会使 TOTP 无法解密，但不会自动吊销已有会话         |
 | `CAP_SECRET`                        | 否       | Cap 人机验证签发密钥，≥16 字符；留空时从 `APP_SECRET` 做域分离派生，设置后可独立轮换           |
 | `SITE_URL`                          | 生产必填 | 站点公开 origin（如 `https://blog.example.com`），生产环境必须显式设置；不能带路径、查询或凭据 |
 | `HOST`                              | 否       | 监听地址，默认 `127.0.0.1`；本地/VPS 反向代理模式保持默认，容器/PaaS 设为 `0.0.0.0`            |
@@ -189,20 +190,21 @@ HOST=127.0.0.1
 
 ## 常用命令
 
-| 命令                                | 说明                                                          |
-| ----------------------------------- | ------------------------------------------------------------- |
-| `pnpm dev`                          | 同时启动 Express 与 Vite 开发服务器                           |
-| `pnpm build`                        | 构建前端静态文件与后端 JS                                     |
-| `pnpm start`                        | 运行已构建应用，使用 `.env` 中的 NODE_ENV（默认本地开发配置） |
-| `pnpm typecheck`                    | 前后端 TypeScript 检查                                        |
-| `pnpm test`                         | 全部前后端测试                                                |
-| `pnpm lint`                         | ESLint                                                        |
-| `pnpm format` / `pnpm format:check` | Prettier                                                      |
-| `pnpm run setup`                    | 创建管理员（交互式）                                          |
-| `pnpm seed:demo`                    | 写入可删除的演示文章 / 友链 / 歌单                            |
-| `pnpm backup`                       | 在线备份数据库和上传文件；先写临时目录，完整性检查后原子发布  |
-| `pnpm check:no-comments`            | 无评论功能自动守卫                                            |
-| `pnpm --filter @eshi/server start`  | 启动已构建的完整应用（需先 build，含 SPA/SEO）                |
+| 命令                                | 说明                                                                             |
+| ----------------------------------- | -------------------------------------------------------------------------------- |
+| `pnpm dev`                          | 同时启动 Express 与 Vite 开发服务器                                              |
+| `pnpm build`                        | 构建前端静态文件与后端 JS                                                        |
+| `pnpm start`                        | 运行已构建应用，使用 `.env` 中的 NODE_ENV（默认本地开发配置）                    |
+| `pnpm typecheck`                    | 前后端 TypeScript 检查                                                           |
+| `pnpm test`                         | 全部前后端测试                                                                   |
+| `pnpm lint`                         | ESLint                                                                           |
+| `pnpm format` / `pnpm format:check` | Prettier                                                                         |
+| `pnpm run setup`                    | 创建管理员（交互式）                                                             |
+| `pnpm seed:demo`                    | 写入可删除的演示文章 / 友链 / 歌单                                               |
+| `pnpm backup`                       | 在线备份数据库和上传文件；缺失上传目录会失败，先写临时目录，完整性检查后原子发布 |
+| `pnpm revoke-sessions`              | 吊销数据库中的全部登录会话；用于事故响应和恢复后清理                             |
+| `pnpm check:no-comments`            | 无评论功能自动守卫                                                               |
+| `pnpm --filter @eshi/server start`  | 启动已构建的完整应用（需先 build，含 SPA/SEO）                                   |
 
 ## 目录结构
 
@@ -244,6 +246,7 @@ docker-compose.yml       Docker Compose 单实例部署
 - `GET /api/auth/session`、`POST /api/auth/login`、`POST /api/auth/login/totp`、`POST /api/auth/logout`
 - `POST /api/auth/captcha/challenge`、`POST /api/auth/captcha/redeem`（登录页 Cap 组件使用）
 - `/api/admin/articles`、`/api/admin/friends`、`/api/admin/about`、`/api/admin/settings`
+- 文章更新必须携带加载时的 `revision`；版本过期返回 `409 ARTICLE_CONFLICT`，不会覆盖较新的保存
 - `/api/admin/music/playlists`、`/api/admin/seo`、`/api/admin/security`
 - `GET /api/admin/security/devices`、`DELETE /api/admin/security/devices/:id`、`DELETE /api/admin/security/devices`
 - `/api/admin/uploads`

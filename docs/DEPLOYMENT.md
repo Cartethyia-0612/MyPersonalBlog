@@ -373,15 +373,21 @@ docker compose exec blog pnpm backup
 
 ```bash
 docker compose stop blog
+test -f backups/<时间戳>/.complete || { echo "备份缺少 .complete，拒绝恢复"; exit 1; }
+test -d backups/<时间戳>/uploads || { echo "备份缺少 uploads，拒绝恢复"; exit 1; }
+cp data/blog.db data/blog.db.before-restore-$(date +%s)
 cp backups/<时间戳>/blog.db data/blog.db
 rm -f data/blog.db-wal data/blog.db-shm
-rm -rf uploads
+# 先保留当前 uploads，确认新站点可读图后再删除
+if [ -d uploads ]; then mv uploads uploads.before-restore-$(date +%s); fi
 cp -a backups/<时间戳>/uploads uploads
+# 恢复的数据库会带回备份时的会话；先吊销，再开放流量
+docker compose run --rm blog pnpm revoke-sessions
 sudo chown -R 1000:1000 data uploads
 docker compose up -d
 ```
 
-`.env`（至少 `APP_SECRET`）必须沿用原值，否则已开启的 TOTP 无法解密。恢复后检查健康状态与后台登录。
+恢复后检查首页与文章封面；确认无误后再删除 `uploads.before-restore-*`。如果恢复的备份来自意外事故，执行一次 `revoke-sessions`；不要随意更换 `APP_SECRET`，否则已开启的 TOTP 无法解密。恢复后检查健康状态与后台登录。
 
 ### 3.6 本地 HTTP 测试
 
@@ -432,7 +438,7 @@ backups/2026-11-11T.../uploads/
 backups/2026-11-11T.../.complete
 ```
 
-备份先写入同级的 `.staging` 目录，SQLite 备份完成后执行 `integrity_check`，通过后才原子重命名为正式时间戳目录。没有 `.complete` 的目录可能是不完整备份，恢复时不要使用；失败时临时目录会被清理。
+备份先写入同级的 `.staging` 目录，SQLite 备份完成后执行 `integrity_check`，通过后才原子重命名为正式时间戳目录。备份开始前还会检查 `UPLOAD_DIR` 存在且可读；目录缺失会直接失败，不会发布 `.complete`。`.complete` 清单同时记录 `uploads` 和 `uploadsFileCount`。没有 `.complete` 的目录可能是不完整备份，恢复时不要使用；失败时临时目录会被清理。
 
 请将备份目录同步到另一台机器或对象存储，例如：
 
@@ -468,22 +474,43 @@ PATH=/usr/local/bin:/usr/bin:/bin
 ```bash
 sudo systemctl stop eshi-blog
 cd /opt/eshi-blog
+test -f backups/<时间戳>/.complete || { echo "备份缺少 .complete，拒绝恢复"; exit 1; }
+test -d backups/<时间戳>/uploads || { echo "备份缺少 uploads，拒绝恢复"; exit 1; }
 
-# 先保留现场
+# 先保留现场（数据库与上传目录）
 sudo cp /var/lib/eshi-blog/data/blog.db /var/lib/eshi-blog/data/blog.db.before-restore-$(date +%s)
+if [ -d /var/lib/eshi-blog/uploads ]; then
+  sudo mv /var/lib/eshi-blog/uploads /var/lib/eshi-blog/uploads.before-restore-$(date +%s)
+fi
 
 # 清理旧 WAL/SHM，避免与恢复的数据库不一致
 sudo rm -f /var/lib/eshi-blog/data/blog.db-wal /var/lib/eshi-blog/data/blog.db-shm
 
-# 恢复备份目录中的文件
+# 恢复备份目录中的数据库与上传文件
 sudo cp backups/<时间戳>/blog.db /var/lib/eshi-blog/data/blog.db
-sudo rm -rf /var/lib/eshi-blog/uploads
 sudo cp -a backups/<时间戳>/uploads /var/lib/eshi-blog/uploads
+# 恢复的数据库会带回备份时的会话，先吊销再启动
+sudo -u eshi pnpm revoke-sessions
 sudo chown -R eshi:eshi /var/lib/eshi-blog
 sudo systemctl start eshi-blog
 ```
 
-恢复时使用原来的 `.env`（尤其是 `APP_SECRET`）；如果换了新密钥，已开启的 TOTP 将无法解密。恢复后检查 `curl https://blog.example.com/api/health` 与后台登录。
+启动后检查首页与文章封面，确认无误再删除 `uploads.before-restore-*`。恢复时使用原来的 `.env`（尤其是 `APP_SECRET`）；如果换了新密钥，已开启的 TOTP 将无法解密。恢复后检查 `curl https://blog.example.com/api/health` 与后台登录。
+
+### 5.3 强制吊销所有会话
+
+`APP_SECRET` 不参与 session token 的哈希，轮换它不会让已有会话失效。需要立即踢出所有浏览器时，停止服务后执行：
+
+```bash
+# 手动部署
+cd /opt/eshi-blog
+sudo -u eshi pnpm revoke-sessions
+
+# Docker
+docker compose run --rm blog pnpm revoke-sessions
+```
+
+脚本会删除 `sessions` 表全部记录，但保留 TOTP 密文和文章数据；重新启动后所有设备都需要登录。数据库恢复后也应先执行一次，再开放流量。
 
 ---
 
@@ -516,7 +543,7 @@ SEO 首屏元信息由 Node 在返回 `index.html` 时注入，客户端路由�
 - [ ] `APP_SECRET` 随机、≥32 字符、权限 600、不更换，并已独立安全备份
 - [ ] 登录页 Cap 人机验证可正常完成；CSP 允许 `'wasm-unsafe-eval'` 与 `worker-src blob:`
 - [ ] 已确认 `used_tokens` 表存在，且登录 token 只能成功消费一次
-- [ ] 已迁移到 schema version 6：`used_tokens.user_id`、会话凭据版本、TOTP 防重放表与文章公开索引存在
+- [ ] 已迁移到 schema version 7：文章 revision、`seo_push_progress`、登录尝试清理索引与既有安全表存在
 - [ ] 登录设备管理可单独下线其他设备；一键退登后所有浏览器需重新登录
 - [ ] 修改密码、启停 TOTP、下线设备均要求二次人机验证
 - [ ] 密码按 UTF-8 字节控制在 72 字节以内；TOTP challenge / 时间步均为一次性
