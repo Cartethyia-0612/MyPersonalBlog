@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
             <code class="external-guard__url">{{ pending.url }}</code>
           </div>
 
-          <p class="external-guard__warning">请勿在陌生页面输入本站账号、密码或支付信息。</p>
+          <p class="external-guard__warning">请勿在陌生页面输入个人敏感信息。</p>
 
           <label class="external-guard__remember">
             <input v-model="remember" type="checkbox" />
