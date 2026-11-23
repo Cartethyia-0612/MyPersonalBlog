@@ -7,8 +7,11 @@ These files are woff2 subsets generated from the original TTFs in `.fontsrc/`.
 - `ESRS Maple Mono`: subset of Maple Mono Normal NF CN Regular
   (<https://github.com/subframe7536/maple-font>), SIL Open Font License 1.1.
 
-The subsets are generated from the project's UI/article character set and
-GB2312 level-1 characters. Characters outside the subset fall back to the
+The subsets are generated from the project's UI/article character set,
+GB2312 level-1 characters and an explicit coverage list for Japanese titles.
+`ESRS WenKai` contains CJK ideographs; `ESRS Maple Mono` intentionally omits
+CJK ideographs so Chinese/Japanese Han characters fall back to WenKai, then
+to the system sans-serif stack. Characters outside the subset fall back to the
 system font. Because these are modified fonts, the internal family names are
 renamed to `ESRS WenKai` and `ESRS Maple Mono` in accordance with the OFL
 reserved-name clause. The original copyright and license notices are preserved

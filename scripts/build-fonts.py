@@ -23,17 +23,51 @@ from fontTools.ttLib import TTFont
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FONT_SRC = ROOT / ".fontsrc"
 FONT_OUT = ROOT / "client" / "public" / "fonts"
-CHARSET_FILE = FONT_SRC / "subset-chars.txt"
+WENKAI_CHARSET_FILE = FONT_SRC / "subset-chars-wenkai.txt"
+MAPLE_CHARSET_FILE = FONT_SRC / "subset-chars-maple.txt"
+
+# Explicit coverage requests from real article and music metadata. These are
+# kept separate from source scanning so future builds cannot silently drop
+# characters that only appear in user-generated content.
+REQUIRED_ARTICLE_CHARS = "喵嫖彳亍忐忑绫噩踵黯懵荃侃の蒟蒻馨"
+REQUIRED_SONG_CHARS = "亞瞰簪ル実響けみきと細曠モイミ妍橘"
+REQUIRED_JAPANESE_HAN_CHARS = (
+    "響愛夢願鳥島風雲桜葉楽読語話変涙唄姫黒"
+    "陳蘇綠張學鄧楊傑孫蕭騰羅鄭黃吳謝馮蔣韓鍾賴龍萬"
+)
+KANA_CHARS = (
+    "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん"
+    "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ"
+    "ぁぃぅぇぉゃゅょっゎゐゑゔゝゞ"
+    "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン"
+    "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ"
+    "ァィゥェォャュョッヮヰヱヵヶヴヽヾー・゛゜"
+)
+REQUIRED_CHARS = set(
+    REQUIRED_ARTICLE_CHARS + REQUIRED_SONG_CHARS + REQUIRED_JAPANESE_HAN_CHARS + KANA_CHARS
+)
+
+
+def is_han(character: str) -> bool:
+    codepoint = ord(character)
+    return (
+        0x3400 <= codepoint <= 0x4DBF
+        or 0x4E00 <= codepoint <= 0x9FFF
+        or 0xF900 <= codepoint <= 0xFAFF
+        or 0x20000 <= codepoint <= 0x2FA1F
+    )
 
 
 SOURCE_FONTS = {
     "lxgw-wenkai-gb-subset.woff2": (
         FONT_SRC / "LXGWWenKaiGB" / "LXGWWenKaiGB-Regular.ttf",
         "ESRS WenKai",
+        WENKAI_CHARSET_FILE,
     ),
     "maple-mono-subset.woff2": (
         FONT_SRC / "MapleMono" / "MapleMonoNormal-NF-CN-Regular.ttf",
         "ESRS Maple Mono",
+        MAPLE_CHARSET_FILE,
     ),
 }
 
@@ -90,7 +124,7 @@ def is_skipped(relative: str) -> bool:
     return any(part in SKIP_DIRS for part in relative.split("/"))
 
 
-def collect_chars() -> set[str]:
+def collect_text_chars() -> set[str]:
     chars: set[str] = set()
     for path in ROOT.rglob("*"):
         if not path.is_file():
@@ -108,28 +142,46 @@ def collect_chars() -> set[str]:
 
     for start, end in EXTRA_RANGES:
         add_range(chars, start, end)
+    return chars
 
-    # GB2312 level-1 characters cover the overwhelming majority of
-    # simplified-Chinese article text without shipping the full 20k+ glyph set.
+
+def gb2312_level1_chars() -> set[str]:
+    chars: set[str] = set()
     for high in range(0xB0, 0xD8):
         for low in range(0xA1, 0xFF):
             try:
                 chars.add(bytes((high, low)).decode("gb2312"))
             except UnicodeDecodeError:
                 continue
-
-    chars.discard("\n")
-    chars.discard("\r")
-    chars.discard("\t")
     return chars
 
 
-def write_charset(chars: set[str]) -> None:
+def collect_charsets() -> tuple[set[str], set[str]]:
+    text_chars = collect_text_chars()
+    required = set(REQUIRED_CHARS)
+
+    # WenKai is the Chinese body face: keep the existing GB2312 level-1
+    # coverage plus every explicit article/song character.
+    wenkai = text_chars | gb2312_level1_chars() | required
+
+    # Maple Mono stays a code face. Remove CJK ideographs entirely and let the
+    # CSS fallback chain route Chinese/Japanese Han to WenKai. Kana and
+    # punctuation stay so Japanese titles still render in the same rhythm.
+    maple = {ch for ch in (text_chars | required) if not is_han(ch)}
+
+    for chars in (wenkai, maple):
+        chars.discard("\n")
+        chars.discard("\r")
+        chars.discard("\t")
+    return wenkai, maple
+
+
+def write_charset(chars: set[str], target: pathlib.Path) -> None:
     FONT_SRC.mkdir(parents=True, exist_ok=True)
-    CHARSET_FILE.write_text("".join(sorted(chars)), encoding="utf-8")
+    target.write_text("".join(sorted(chars)), encoding="utf-8")
 
 
-def run_subset(source: pathlib.Path, target: pathlib.Path) -> None:
+def run_subset(source: pathlib.Path, target: pathlib.Path, charset_file: pathlib.Path) -> None:
     if not source.exists():
         raise SystemExit(f"Missing source font: {source}")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -138,7 +190,7 @@ def run_subset(source: pathlib.Path, target: pathlib.Path) -> None:
         "-m",
         "fontTools.subset",
         str(source),
-        f"--text-file={CHARSET_FILE}",
+        f"--text-file={charset_file}",
         f"--output-file={target}",
         "--flavor=woff2",
         "--layout-features=*",
@@ -223,8 +275,11 @@ These files are woff2 subsets generated from the original TTFs in `.fontsrc/`.
 - `ESRS Maple Mono`: subset of Maple Mono Normal NF CN Regular
   (<https://github.com/subframe7536/maple-font>), SIL Open Font License 1.1.
 
-The subsets are generated from the project's UI/article character set and
-GB2312 level-1 characters. Characters outside the subset fall back to the
+The subsets are generated from the project's UI/article character set,
+GB2312 level-1 characters and an explicit coverage list for Japanese titles.
+`ESRS WenKai` contains CJK ideographs; `ESRS Maple Mono` intentionally omits
+CJK ideographs so Chinese/Japanese Han characters fall back to WenKai, then
+to the system sans-serif stack. Characters outside the subset fall back to the
 system font. Because these are modified fonts, the internal family names are
 renamed to `ESRS WenKai` and `ESRS Maple Mono` in accordance with the OFL
 reserved-name clause. The original copyright and license notices are preserved
@@ -245,13 +300,15 @@ The original TTF source folders are not committed to Git; place them back in
 
 
 def main() -> None:
-    chars = collect_chars()
-    write_charset(chars)
-    print(f"Subset charset: {len(chars)} characters")
+    wenkai, maple = collect_charsets()
+    write_charset(wenkai, WENKAI_CHARSET_FILE)
+    write_charset(maple, MAPLE_CHARSET_FILE)
+    print(f"WenKai subset charset: {len(wenkai)} characters")
+    print(f"Maple subset charset: {len(maple)} characters")
 
-    for target_name, (source, family) in SOURCE_FONTS.items():
+    for target_name, (source, family, charset_file) in SOURCE_FONTS.items():
         target = FONT_OUT / target_name
-        run_subset(source, target)
+        run_subset(source, target, charset_file)
         rename_subset(target, family)
         print(f"Wrote {target} ({target.stat().st_size / 1024 / 1024:.2f} MiB)")
 
