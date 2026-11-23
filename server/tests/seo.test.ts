@@ -3,7 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { closeDatabase } from '../src/db'
 import { isPublicSiteUrl } from '../src/services/seo'
-import { createTestContext, loginAsAdmin, seedAdmin, type TestContext } from './helpers'
+import {
+  createTestContext,
+  issueSensitiveCaptchaToken,
+  loginAsAdmin,
+  seedAdmin,
+  type TestContext,
+} from './helpers'
 
 let context: TestContext | undefined
 
@@ -120,6 +126,7 @@ describe('SEO public endpoints', () => {
     const removed = await agent
       .delete(`/api/admin/articles/${published.id}`)
       .set('X-CSRF-Token', csrf)
+      .set('X-Captcha-Token', issueSensitiveCaptchaToken(testContext.db))
     expect(removed.status).toBe(200)
     const afterRemoval = await request(testContext.app).get('/rss.xml')
     expect(afterRemoval.text).not.toBe(response.text)

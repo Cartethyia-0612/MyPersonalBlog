@@ -71,8 +71,11 @@ export const adminApi = {
       body: JSON.stringify(payload),
     })
   },
-  deleteArticle(id: number): Promise<{ ok: true }> {
-    return request<{ ok: true }>(`/api/admin/articles/${id}`, { method: 'DELETE' })
+  deleteArticle(id: number, captchaToken: string): Promise<{ ok: true }> {
+    return request<{ ok: true }>(`/api/admin/articles/${id}`, {
+      method: 'DELETE',
+      headers: { 'X-Captcha-Token': captchaToken },
+    })
   },
   getAbout(): Promise<{ contentMd: string }> {
     return request<{ contentMd: string }>('/api/admin/about')

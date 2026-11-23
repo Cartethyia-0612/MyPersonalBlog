@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import SensitiveActionDialog from '@/components/admin/SensitiveActionDialog.vue'
 import Pagination from '@/components/Pagination.vue'
 import { adminApi } from '@/lib/adminApi'
 import { toErrorMessage } from '@/lib/errors'
@@ -20,6 +21,11 @@ const page = ref(1)
 const pageSize = 20
 const statusFilter = ref<'all' | ArticleStatus>('all')
 const search = ref('')
+const deleteTarget = ref<ArticleSummary | null>(null)
+const deleteOpen = ref(false)
+const deleteLoading = ref(false)
+const deleteError = ref('')
+const deleteDialog = ref<InstanceType<typeof SensitiveActionDialog> | null>(null)
 let searchTimer: number | undefined
 let requestId = 0
 
@@ -57,16 +63,36 @@ function changePage(next: number): void {
   void loadArticles()
 }
 
-async function deleteArticle(article: ArticleSummary): Promise<void> {
-  const confirmed = window.confirm(`确定删除文章「${article.title}」吗？此操作不可撤销。`)
-  if (!confirmed) return
+function requestDelete(article: ArticleSummary): void {
+  deleteTarget.value = article
+  deleteError.value = ''
+  deleteOpen.value = true
+}
+
+function cancelDelete(): void {
+  if (deleteLoading.value) return
+  deleteTarget.value = null
+  deleteError.value = ''
+  deleteOpen.value = false
+}
+
+async function confirmDelete(token: string): Promise<void> {
+  const target = deleteTarget.value
+  if (!target) return
+  deleteLoading.value = true
+  deleteError.value = ''
   try {
-    await adminApi.deleteArticle(article.id)
+    await adminApi.deleteArticle(target.id, token)
+    deleteOpen.value = false
+    deleteTarget.value = null
     toast.notify('文章已删除', 'success')
     if (data.value && data.value.items.length === 1 && page.value > 1) page.value -= 1
     await loadArticles()
   } catch (err) {
-    toast.notify(toErrorMessage(err, '删除失败'), 'error')
+    deleteError.value = toErrorMessage(err, '删除失败')
+    deleteDialog.value?.reset()
+  } finally {
+    deleteLoading.value = false
   }
 }
 
@@ -235,7 +261,7 @@ useSeo(() => ({
                     <button
                       type="button"
                       class="btn btn--sm btn--danger"
-                      @click="deleteArticle(article)"
+                      @click="requestDelete(article)"
                     >
                       删除
                     </button>
@@ -260,6 +286,18 @@ useSeo(() => ({
         </div>
       </template>
     </section>
+
+    <SensitiveActionDialog
+      ref="deleteDialog"
+      :open="deleteOpen"
+      title="删除文章"
+      :description="`即将删除「${deleteTarget?.title || '这篇文章'}」，删除后内容与封面引用将不可恢复。请先完成人机验证。`"
+      confirm-label="验证并删除"
+      :loading="deleteLoading"
+      :error="deleteError"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </div>
 </template>
 

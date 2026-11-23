@@ -10,6 +10,7 @@ import {
 
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import MarkdownEditor from '@/components/admin/MarkdownEditor.vue'
+import SensitiveActionDialog from '@/components/admin/SensitiveActionDialog.vue'
 import { adminApi } from '@/lib/adminApi'
 import { toErrorMessage } from '@/lib/errors'
 import { formatDate } from '@/lib/format'
@@ -43,6 +44,10 @@ const baseline = ref('')
 const coverInput = ref<HTMLInputElement | null>(null)
 const publishedAt = ref<string | null>(null)
 const revision = ref<number | null>(null)
+const deleteOpen = ref(false)
+const deleteLoading = ref(false)
+const deleteError = ref('')
+const deleteDialog = ref<InstanceType<typeof SensitiveActionDialog> | null>(null)
 let loadToken = 0
 
 const currentStatusLabel = computed(() => (form.status === 'published' ? '已发布' : '草稿'))
@@ -200,17 +205,32 @@ async function save(statusOverride?: ArticleStatus): Promise<void> {
   }
 }
 
-async function removeArticle(): Promise<void> {
+function requestDelete(): void {
   if (!isEditing.value) return
-  const confirmed = window.confirm(`确定删除「${form.title || '这篇文章'}」吗？此操作不可撤销。`)
-  if (!confirmed) return
+  deleteError.value = ''
+  deleteOpen.value = true
+}
+
+function cancelDelete(): void {
+  if (deleteLoading.value) return
+  deleteError.value = ''
+  deleteOpen.value = false
+}
+
+async function confirmDelete(token: string): Promise<void> {
+  deleteLoading.value = true
+  deleteError.value = ''
   try {
-    await adminApi.deleteArticle(articleId.value)
+    await adminApi.deleteArticle(articleId.value, token)
+    deleteOpen.value = false
     toast.notify('文章已删除', 'success')
     initialized.value = false
     await router.push({ name: 'admin-articles' })
   } catch (err) {
-    toast.notify(toErrorMessage(err, '删除失败'), 'error')
+    deleteError.value = toErrorMessage(err, '删除失败')
+    deleteDialog.value?.reset()
+  } finally {
+    deleteLoading.value = false
   }
 }
 
@@ -315,8 +335,8 @@ useSeo(() => ({
           v-if="isEditing"
           type="button"
           class="btn btn--danger btn--sm"
-          :disabled="saving || loading"
-          @click="removeArticle"
+          :disabled="saving || loading || deleteLoading"
+          @click="requestDelete"
         >
           删除
         </button>
@@ -482,6 +502,18 @@ useSeo(() => ({
         </aside>
       </div>
     </template>
+
+    <SensitiveActionDialog
+      ref="deleteDialog"
+      :open="deleteOpen"
+      title="删除文章"
+      :description="`即将删除「${form.title || '这篇文章'}」，删除后内容与封面引用将不可恢复。请先完成人机验证。`"
+      confirm-label="验证并删除"
+      :loading="deleteLoading"
+      :error="deleteError"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </div>
 </template>
 

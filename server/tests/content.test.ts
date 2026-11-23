@@ -9,6 +9,7 @@ import { closeDatabase } from '../src/db'
 import {
   ADMIN_USERNAME,
   createTestContext,
+  issueSensitiveCaptchaToken,
   loginAsAdmin,
   seedAdmin,
   type TestContext,
@@ -77,7 +78,7 @@ describe('public content APIs', () => {
   })
 
   it('publishes, updates, unpublishes and deletes an article', async () => {
-    const { agent, csrfToken } = await setupAdmin()
+    const { testContext, agent, csrfToken } = await setupAdmin()
 
     const created = await agent
       .post('/api/admin/articles')
@@ -145,7 +146,16 @@ describe('public content APIs', () => {
     expect(adminDetail.status).toBe(200)
     expect(adminDetail.body.article.contentMd).toContain('新的正文')
 
-    const removed = await agent.delete(`/api/admin/articles/${id}`).set('X-CSRF-Token', csrfToken)
+    const deniedDelete = await agent
+      .delete(`/api/admin/articles/${id}`)
+      .set('X-CSRF-Token', csrfToken)
+    expect(deniedDelete.status).toBe(403)
+    expect(deniedDelete.body.error.code).toBe('CAPTCHA_REQUIRED')
+
+    const removed = await agent
+      .delete(`/api/admin/articles/${id}`)
+      .set('X-CSRF-Token', csrfToken)
+      .set('X-Captcha-Token', issueSensitiveCaptchaToken(testContext.db))
     expect(removed.status).toBe(200)
     const gone = await agent.get(`/api/admin/articles/${id}`)
     expect(gone.status).toBe(404)

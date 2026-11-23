@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { Db } from '../db'
 import { AppError } from '../lib/errors'
 import { parseBody, parseNumber } from '../lib/http'
+import { requireSensitiveCaptcha } from '../middleware/captcha'
 import { imageReferenceSchema, slugSchema, tagsSchema } from '../lib/validation'
 import {
   createArticle,
@@ -28,8 +29,9 @@ const updateArticleSchema = articleSchema.extend({
   revision: z.number().int().min(1),
 })
 
-function parseId(value: string): number {
-  const id = Number(value)
+function parseId(value: string | string[]): number {
+  const raw = Array.isArray(value) ? value[0] : value
+  const id = Number(raw)
   if (!Number.isInteger(id) || id < 1) {
     throw new AppError(404, 'ARTICLE_NOT_FOUND', '文章不存在')
   }
@@ -77,7 +79,7 @@ export function createAdminArticlesRouter(db: Db): Router {
     res.json({ article })
   })
 
-  router.delete('/:id', (req, res) => {
+  router.delete('/:id', requireSensitiveCaptcha(db), (req, res) => {
     deleteArticle(db, parseId(req.params.id))
     res.json({ ok: true })
   })

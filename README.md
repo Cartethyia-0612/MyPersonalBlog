@@ -39,7 +39,7 @@
 - SEO 管理：sitemap 状态、IndexNow Key、百度 Token、分批覆盖完整归档的推送进度与历史
 - 安全设置：修改密码、TOTP 启停；修改密码时吊销其他设备的会话
 - 登录设备管理：记录浏览器、系统（含 HarmonyOS / OpenHarmony）、IP、登录时间与最近活动，可单独下线其他设备或一键退登所有设备
-- 修改密码、启停 TOTP、下线设备等敏感操作会弹出人机验证，服务端校验一次性 token
+- 修改密码、启停 TOTP、下线设备、删除文章等敏感操作会弹出人机验证，服务端校验一次性 token
 - 后台同样支持显示设置面板（主题、字体与模糊）
 
 ### 安全与合规
@@ -247,11 +247,12 @@ docker-compose.yml       Docker Compose 单实例部署
 - `POST /api/auth/captcha/challenge`、`POST /api/auth/captcha/redeem`（登录页 Cap 组件使用）
 - `/api/admin/articles`、`/api/admin/friends`、`/api/admin/about`、`/api/admin/settings`
 - 文章更新必须携带加载时的 `revision`；版本过期返回 `409 ARTICLE_CONFLICT`，不会覆盖较新的保存
+- 修改密码、启停 TOTP、下线设备、删除文章都需要再次完成人机验证；删除文章由列表页或编辑器内的敏感操作弹窗发起。
 - `/api/admin/music/playlists`、`/api/admin/seo`、`/api/admin/security`
 - `GET /api/admin/security/devices`、`DELETE /api/admin/security/devices/:id`、`DELETE /api/admin/security/devices`
 - `/api/admin/uploads`
 
-登录后的写接口要求会话绑定的 CSRF Token；登录接口使用匿名双提交 token，并必须携带 `POST /api/auth/captcha/redeem` 返回的 `captchaToken`。`POST /api/auth/login` 可传 `rememberBrowser: true` 将凭据延长到 30 天。修改密码、启停 TOTP 与下线设备还需要 `X-Captcha-Token` 请求头。
+登录后的写接口要求会话绑定的 CSRF Token；登录接口使用匿名双提交 token，并必须携带 `POST /api/auth/captcha/redeem` 返回的 `captchaToken`。`POST /api/auth/login` 可传 `rememberBrowser: true` 将凭据延长到 30 天。修改密码、启停 TOTP、下线设备与删除文章还需要 `X-Captcha-Token` 请求头。
 
 ## 部署
 
