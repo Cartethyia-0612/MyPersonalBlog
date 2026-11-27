@@ -165,8 +165,9 @@ def collect_charsets() -> tuple[set[str], set[str]]:
     wenkai = text_chars | gb2312_level1_chars() | required
 
     # Maple Mono stays a code face. Remove CJK ideographs entirely and let the
-    # CSS fallback chain route Chinese/Japanese Han to WenKai. Kana and
-    # punctuation stay so Japanese titles still render in the same rhythm.
+    # CSS fallback chain route Chinese/Japanese Han to the system default
+    # monospace face. Kana and punctuation stay so Japanese titles still render
+    # in the same rhythm.
     maple = {ch for ch in (text_chars | required) if not is_han(ch)}
 
     for chars in (wenkai, maple):
@@ -278,8 +279,8 @@ These files are woff2 subsets generated from the original TTFs in `.fontsrc/`.
 The subsets are generated from the project's UI/article character set,
 GB2312 level-1 characters and an explicit coverage list for Japanese titles.
 `ESRS WenKai` contains CJK ideographs; `ESRS Maple Mono` intentionally omits
-CJK ideographs so Chinese/Japanese Han characters fall back to WenKai, then
-to the system sans-serif stack. Characters outside the subset fall back to the
+CJK ideographs so Chinese/Japanese Han characters fall back to the system
+default monospace stack. Characters outside the subset fall back to the
 system font. Because these are modified fonts, the internal family names are
 renamed to `ESRS WenKai` and `ESRS Maple Mono` in accordance with the OFL
 reserved-name clause. The original copyright and license notices are preserved
