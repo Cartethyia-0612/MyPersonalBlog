@@ -280,8 +280,8 @@ The subsets are generated from the project's UI/article character set,
 GB2312 level-1 characters and an explicit coverage list for Japanese titles.
 `ESRS WenKai` contains CJK ideographs; `ESRS Maple Mono` intentionally omits
 CJK ideographs so Chinese/Japanese Han characters fall back to the system
-default monospace stack. Characters outside the subset fall back to the
-system font. Because these are modified fonts, the internal family names are
+default monospace stack, then the system sans-serif stack. Characters outside
+the subset fall back to the system font. Because these are modified fonts, the internal family names are
 renamed to `ESRS WenKai` and `ESRS Maple Mono` in accordance with the OFL
 reserved-name clause. The original copyright and license notices are preserved
 in the adjacent license files.

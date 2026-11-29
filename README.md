@@ -270,7 +270,7 @@ docker-compose.yml       Docker Compose 单实例部署
 ## 字体
 
 - 网站默认正文字体：霞鹜文楷 GB（LXGW WenKai GB）
-- 网站默认等宽字体：Maple Mono；Maple 子集不包含 CJK 汉字，中文/日文汉字回退到系统默认等宽字体
+- 网站默认等宽字体：Maple Mono；Maple 子集不包含 CJK 汉字，中文/日文汉字先回退到系统默认等宽字体，仍缺字时回退到系统黑体
 - 可在顶部「显示设置」中切换网站字体 / 系统字体
 - 自托管子集位于 `client/public/fonts/`，包含 WOFF2 文件与 SIL OFL 1.1 授权文本
 - 原始 TTF 源文件位于本地 `.fontsrc/`，体积较大且不进入 Git；重新子集化：
@@ -280,7 +280,7 @@ docker-compose.yml       Docker Compose 单实例部署
   python scripts/build-fonts.py
   ```
 
-字体子集覆盖 GB2312 一级字符、项目 UI / 文章字符、日文假名全量与显式补字清单；Maple Mono 不打包 CJK 汉字，等宽字体中缺失的汉字回退到系统默认等宽字体，因此这部分字形不保证等宽。
+字体子集覆盖 GB2312 一级字符、项目 UI / 文章字符、日文假名全量与显式补字清单；Maple Mono 不打包 CJK 汉字，等宽字体中缺失的汉字先回退到系统默认等宽字体，仍缺字时再回退到系统黑体，因此这部分字形不保证等宽。
 
 ## 设计说明
 
