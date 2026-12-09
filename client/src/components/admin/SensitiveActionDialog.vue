@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 
 import CaptchaWidget from '@/components/CaptchaWidget.vue'
+import { useDialogA11y } from '@/lib/dialog'
 
 const props = withDefaults(
   defineProps<{
@@ -31,8 +32,12 @@ const captchaRef = ref<InstanceType<typeof CaptchaWidget> | null>(null)
 const cancelButton = ref<HTMLButtonElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 
-let lastFocused: HTMLElement | null = null
-let previousBodyOverflow = ''
+useDialogA11y({
+  active: () => props.open,
+  panel,
+  initialFocus: cancelButton,
+  onEscape: () => close(),
+})
 
 function resetCaptcha(): void {
   token.value = ''
@@ -63,57 +68,12 @@ function onWidgetReset(): void {
   token.value = ''
 }
 
-function onKeydown(event: KeyboardEvent): void {
-  if (!props.open) return
-
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    close()
-    return
-  }
-  if (event.key !== 'Tab' || !panel.value) return
-
-  const focusable = Array.from(
-    panel.value.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
-    ),
-  ).filter((element) => element.offsetParent !== null)
-  if (focusable.length === 0) return
-
-  const first = focusable[0]
-  const last = focusable[focusable.length - 1]
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault()
-    first.focus()
-  }
-}
-
 watch(
   () => props.open,
-  async (open) => {
-    if (open) {
-      lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
-      previousBodyOverflow = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
-      resetCaptcha()
-      await nextTick()
-      cancelButton.value?.focus()
-      return
-    }
-    document.body.style.overflow = previousBodyOverflow
-    void nextTick(() => lastFocused?.focus())
+  (open) => {
+    if (open) resetCaptcha()
   },
 )
-
-onMounted(() => document.addEventListener('keydown', onKeydown))
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = previousBodyOverflow
-})
 
 defineExpose({ reset: resetCaptcha })
 </script>
@@ -126,6 +86,7 @@ defineExpose({ reset: resetCaptcha })
           ref="panel"
           class="captcha-dialog__panel"
           role="alertdialog"
+          tabindex="-1"
           aria-modal="true"
           aria-labelledby="captcha-dialog-title"
           aria-describedby="captcha-dialog-description"
@@ -217,11 +178,7 @@ defineExpose({ reset: resetCaptcha })
   border: 1px solid rgba(var(--brand-rgb), 0.35);
   border-radius: 14px;
   background: rgba(var(--brand-rgb), 0.12);
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .captcha-dialog__mark {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .captcha-dialog__head {
@@ -229,13 +186,9 @@ defineExpose({ reset: resetCaptcha })
 }
 
 .captcha-dialog__head > p:first-child {
-  color: var(--brand-deep);
-  font-size: 0.56rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.12em;
-}
-
-:root[data-theme='dark'] .captcha-dialog__head > p:first-child {
-  color: var(--brand);
 }
 
 .captcha-dialog__head h2 {
@@ -258,15 +211,11 @@ defineExpose({ reset: resetCaptcha })
 .captcha-dialog__ready {
   margin-top: 7px;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: var(--text-caption);
 }
 
 .captcha-dialog__ready {
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .captcha-dialog__ready {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .captcha-dialog__error {

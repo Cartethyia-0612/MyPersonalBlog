@@ -182,26 +182,18 @@ onBeforeUnmount(() => {
 }
 
 .reading-backtop__percent {
-  color: var(--brand-deep);
-  font-size: 0.59rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   font-weight: 600;
   letter-spacing: -0.03em;
   opacity: 1;
   transform: translateY(0);
 }
 
-:root[data-theme='dark'] .reading-backtop__percent {
-  color: var(--brand);
-}
-
 .reading-backtop__arrow {
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   opacity: 0;
   transform: translateY(5px);
-}
-
-:root[data-theme='dark'] .reading-backtop__arrow {
-  color: var(--brand);
 }
 
 .reading-backtop:hover .reading-backtop__percent,
@@ -249,7 +241,7 @@ onBeforeUnmount(() => {
   }
 
   .reading-backtop__percent {
-    font-size: 0.55rem;
+    font-size: var(--text-caption);
   }
 }
 

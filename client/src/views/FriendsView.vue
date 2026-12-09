@@ -60,9 +60,9 @@ useSeo(() => ({
     <div class="container">
       <div v-if="loading" class="friends-grid" aria-label="友链加载中">
         <div v-for="item in 6" :key="item" class="friend-skeleton card" aria-hidden="true">
-          <span class="friend-skeleton__avatar" />
-          <span class="friend-skeleton__line" />
-          <span class="friend-skeleton__line friend-skeleton__line--short" />
+          <span class="friend-skeleton__avatar skeleton" />
+          <span class="friend-skeleton__line skeleton" />
+          <span class="friend-skeleton__line skeleton friend-skeleton__line--short" />
         </div>
       </div>
 
@@ -153,7 +153,7 @@ useSeo(() => ({
 .friends-header__count {
   flex: none;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.1em;
 }
 
@@ -199,9 +199,9 @@ useSeo(() => ({
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.8), transparent 50%),
     linear-gradient(135deg, rgba(var(--brand-rgb), 0.38), rgba(var(--brand-rgb), 0.08));
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 :root[data-theme='dark'] .friend-card__avatar {
@@ -217,7 +217,7 @@ useSeo(() => ({
 
 .friend-card__index {
   color: var(--muted);
-  font-size: 0.55rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
@@ -252,20 +252,16 @@ useSeo(() => ({
 .friend-card__host {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .friend-card__arrow {
   flex: none;
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-size: 1rem;
   transition: transform var(--duration-fast) var(--ease-out);
-}
-
-:root[data-theme='dark'] .friend-card__arrow {
-  color: var(--brand);
 }
 
 .friend-card:hover .friend-card__arrow {
@@ -275,39 +271,12 @@ useSeo(() => ({
 .friends-note {
   margin-top: 28px;
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.03em;
-}
-
-.state-card {
-  display: grid;
-  max-width: 620px;
-  justify-items: start;
-  gap: 10px;
-  margin: 30px auto 0;
-  padding: 38px;
 }
 
 .state-card h2 {
   font-size: 1.35rem;
-}
-
-.state-card p:not(.mono) {
-  color: var(--muted);
-  font-size: 0.86rem;
-}
-
-.state-card .btn {
-  margin-top: 8px;
-}
-
-.state-card__glyph {
-  color: var(--brand-deep);
-  font-size: 0.68rem;
-}
-
-:root[data-theme='dark'] .state-card__glyph {
-  color: var(--brand);
 }
 
 .friend-skeleton {
@@ -320,14 +289,12 @@ useSeo(() => ({
   width: 54px;
   height: 54px;
   border-radius: 16px;
-  background: var(--surface-alt);
 }
 
 .friend-skeleton__line {
   width: 100%;
   height: 10px;
   border-radius: 5px;
-  background: var(--surface-alt);
 }
 
 .friend-skeleton__line--short {

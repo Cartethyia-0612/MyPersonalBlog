@@ -529,12 +529,12 @@ useSeo(() => ({
   justify-content: space-between;
   gap: 10px;
   color: var(--muted);
-  font-size: 0.55rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
 .seo-summary__tiny {
-  font-size: 0.48rem;
+  font-size: var(--text-caption);
   opacity: 0.75;
 }
 
@@ -547,7 +547,7 @@ useSeo(() => ({
 
 .seo-summary__card h2 small {
   color: var(--muted);
-  font-size: 0.6rem;
+  font-size: var(--text-caption);
   font-weight: 400;
   letter-spacing: 0.08em;
 }
@@ -583,16 +583,12 @@ useSeo(() => ({
 
 .seo-summary__links a,
 .seo-summary__link {
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-family: var(--font-mono);
-  font-size: 0.63rem;
+  font-size: var(--text-caption);
 }
 
 :root[data-theme='dark'] .seo-summary__links a,
-:root[data-theme='dark'] .seo-summary__link {
-  color: var(--brand);
-}
-
 .seo-key-error {
   margin-top: 14px;
 }
@@ -617,13 +613,9 @@ useSeo(() => ({
 }
 
 .provider-card__eyebrow {
-  color: var(--brand-deep);
-  font-size: 0.54rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.1em;
-}
-
-:root[data-theme='dark'] .provider-card__eyebrow {
-  color: var(--brand);
 }
 
 .provider-card__head h2 {
@@ -668,7 +660,7 @@ useSeo(() => ({
 
 .key-location > .mono {
   color: var(--muted);
-  font-size: 0.5rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.05em;
 }
 
@@ -678,7 +670,7 @@ useSeo(() => ({
   min-width: 120px;
   color: var(--text-soft);
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -686,12 +678,8 @@ useSeo(() => ({
 .key-location__copy {
   border: 0;
   background: transparent;
-  color: var(--brand-deep);
-  font-size: 0.56rem;
-}
-
-:root[data-theme='dark'] .key-location__copy {
-  color: var(--brand);
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
 }
 
 .provider-card__footer {
@@ -713,13 +701,13 @@ useSeo(() => ({
 
 .provider-card__last > .mono {
   color: var(--muted);
-  font-size: 0.5rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.05em;
 }
 
 .provider-card__last-detail {
   color: var(--muted);
-  font-size: 0.63rem;
+  font-size: var(--text-caption);
 }
 
 .seo-logs {
@@ -729,7 +717,7 @@ useSeo(() => ({
 
 .seo-logs__count {
   color: var(--muted);
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.06em;
 }
 
@@ -739,14 +727,14 @@ useSeo(() => ({
 
 .seo-logs__time {
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
   white-space: nowrap;
 }
 
 .seo-logs__message {
   max-width: 360px;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: var(--text-caption);
   line-height: 1.5;
 }
 
@@ -758,13 +746,9 @@ useSeo(() => ({
 }
 
 .seo-notes > p {
-  color: var(--brand-deep);
-  font-size: 0.53rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.09em;
-}
-
-:root[data-theme='dark'] .seo-notes > p {
-  color: var(--brand);
 }
 
 .seo-notes ul {

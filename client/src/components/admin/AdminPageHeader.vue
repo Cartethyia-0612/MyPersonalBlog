@@ -30,13 +30,9 @@ defineProps<{
 
 .admin-page-header__eyebrow {
   margin-bottom: 7px;
-  color: var(--brand-deep);
-  font-size: 0.58rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.13em;
-}
-
-:root[data-theme='dark'] .admin-page-header__eyebrow {
-  color: var(--brand);
 }
 
 .admin-page-header h1 {

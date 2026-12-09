@@ -111,7 +111,7 @@ defineExpose({ reset })
 
 .captcha-widget__status {
   color: var(--muted);
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
@@ -133,13 +133,9 @@ defineExpose({ reset })
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-size: 0.7rem;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-:root[data-theme='dark'] .captcha-widget__retry {
-  color: var(--brand);
 }
 </style>

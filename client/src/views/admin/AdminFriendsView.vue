@@ -363,13 +363,9 @@ useSeo(() => ({
   overflow: hidden;
   border-radius: 10px;
   background: rgba(var(--brand-rgb), 0.13);
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-size: 0.8rem;
-  font-weight: 700;
-}
-
-:root[data-theme='dark'] .friend-cell__avatar {
-  color: var(--brand);
+  font-weight: 600;
 }
 
 .friend-cell__avatar img {
@@ -394,7 +390,7 @@ useSeo(() => ({
   max-width: 240px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -408,7 +404,7 @@ useSeo(() => ({
 
 .friend-order {
   color: var(--muted);
-  font-size: 0.65rem;
+  font-size: var(--text-caption);
 }
 
 .badge-button {

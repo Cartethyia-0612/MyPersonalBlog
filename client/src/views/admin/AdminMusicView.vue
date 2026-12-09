@@ -479,7 +479,7 @@ useSeo(() => ({
 <style scoped>
 .music-api-card__status {
   color: var(--muted);
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
@@ -509,7 +509,7 @@ useSeo(() => ({
 
 .music-list-card__count {
   color: var(--muted);
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.06em;
 }
 
@@ -528,11 +528,7 @@ useSeo(() => ({
   place-items: center;
   border-radius: 8px;
   background: rgba(var(--brand-rgb), 0.12);
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .music-name-cell__icon {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .music-muted {
@@ -542,7 +538,7 @@ useSeo(() => ({
 
 .music-id {
   color: var(--text-soft);
-  font-size: 0.63rem;
+  font-size: var(--text-caption);
 }
 
 .music-visibility {
@@ -565,13 +561,9 @@ useSeo(() => ({
 
 .music-help__mark {
   flex: none;
-  color: var(--brand-deep);
-  font-size: 0.56rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.09em;
-}
-
-:root[data-theme='dark'] .music-help__mark {
-  color: var(--brand);
 }
 
 .music-help h2 {
@@ -600,19 +592,15 @@ useSeo(() => ({
 
 .preview-modal__eyebrow {
   margin-bottom: 5px;
-  color: var(--brand-deep);
-  font-size: 0.53rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.1em;
-}
-
-:root[data-theme='dark'] .preview-modal__eyebrow {
-  color: var(--brand);
 }
 
 .preview-tracks__count {
   margin-bottom: 10px;
   color: var(--muted);
-  font-size: 0.55rem;
+  font-size: var(--text-caption);
 }
 
 .preview-tracks ol {
@@ -639,7 +627,7 @@ useSeo(() => ({
   width: 22px;
   flex: none;
   color: var(--muted);
-  font-size: 0.57rem;
+  font-size: var(--text-caption);
 }
 
 .preview-tracks li > div {
@@ -650,12 +638,12 @@ useSeo(() => ({
 
 .preview-tracks li strong {
   font-size: 0.78rem;
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .preview-tracks li small {
   color: var(--muted);
-  font-size: 0.64rem;
+  font-size: var(--text-caption);
 }
 
 @media (max-width: 900px) {

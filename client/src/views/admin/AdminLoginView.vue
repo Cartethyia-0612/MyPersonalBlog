@@ -400,7 +400,7 @@ useSeo(() => ({
 
 .login-brand small {
   color: var(--muted);
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.15em;
 }
 
@@ -441,7 +441,7 @@ useSeo(() => ({
   padding: 9px 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   color: #7e9cad;
-  font-size: 0.57rem;
+  font-size: var(--text-caption);
 }
 
 .login-terminal__lights {
@@ -475,7 +475,7 @@ useSeo(() => ({
 .login-terminal__body {
   padding: 16px 17px;
   color: #d7edf8;
-  font-size: 0.68rem;
+  font-size: var(--text-caption);
   line-height: 1.8;
 }
 
@@ -502,7 +502,7 @@ useSeo(() => ({
   gap: 7px 16px;
   margin-top: 22px;
   color: var(--muted);
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
@@ -527,13 +527,9 @@ useSeo(() => ({
 }
 
 .login-card__head > p:first-child {
-  color: var(--brand-deep);
-  font-size: 0.58rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.11em;
-}
-
-:root[data-theme='dark'] .login-card__head > p:first-child {
-  color: var(--brand);
 }
 
 .login-card__head h2 {
@@ -590,12 +586,12 @@ useSeo(() => ({
 
 .login-remember strong {
   font-size: 0.76rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .login-remember small {
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
   line-height: 1.55;
 }
 
@@ -624,16 +620,16 @@ useSeo(() => ({
 
 .login-card__foot a {
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
 }
 
 .login-card__foot a:hover {
-  color: var(--brand-deep);
+  color: var(--brand-ink);
 }
 
 .login-card__foot span {
   color: var(--muted);
-  font-size: 0.5rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.04em;
   opacity: 0.75;
 }

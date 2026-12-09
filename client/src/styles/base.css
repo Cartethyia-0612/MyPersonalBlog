@@ -73,7 +73,7 @@ h3,
 h4 {
   line-height: 1.18;
   letter-spacing: -0.02em;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 ul,
@@ -154,11 +154,7 @@ svg {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .eyebrow {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .eyebrow::before {

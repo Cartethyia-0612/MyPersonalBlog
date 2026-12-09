@@ -15,11 +15,19 @@ const loading = ref(true)
 const error = ref('')
 const currentYear = new Date().getFullYear()
 
-const terminalLines = computed(() => [
+interface TerminalLine {
+  prompt: string
+  text: string
+  result: string
+  to?: string
+}
+
+const terminalLines = computed<TerminalLine[]>(() => [
   {
     prompt: '$',
     text: 'whoami',
     result: `> ${siteStore.site.author || '饿师傅'} / engineer & daydreamer`,
+    to: '/about',
   },
   {
     prompt: '$',
@@ -30,6 +38,7 @@ const terminalLines = computed(() => [
     prompt: '$',
     text: 'ls ./notes | wc -l',
     result: `> ${totalArticles.value} entries and counting`,
+    to: '/articles',
   },
   { prompt: '$', text: 'grep -r "comments" ./', result: '> no match. quiet is a feature.' },
 ])
@@ -127,14 +136,22 @@ useSeo(() => ({
             <span class="mono terminal__status">● ONLINE</span>
           </div>
           <div class="terminal__body mono">
-            <template v-for="(line, index) in terminalLines" :key="line.text">
+            <component
+              :is="line.to ? RouterLink : 'div'"
+              v-for="(line, index) in terminalLines"
+              :key="line.text"
+              v-bind="line.to ? { to: line.to } : {}"
+              class="terminal__entry"
+              :class="{ 'is-link': line.to }"
+              :aria-label="line.to ? `打开 ${line.text} 对应页面` : undefined"
+            >
               <p class="terminal__command" :style="{ animationDelay: `${index * 180}ms` }">
                 <span class="terminal__prompt">{{ line.prompt }}</span> {{ line.text }}
               </p>
               <p class="terminal__result" :style="{ animationDelay: `${index * 180 + 90}ms` }">
                 {{ line.result }}
               </p>
-            </template>
+            </component>
             <p class="terminal__command terminal__command--last">
               <span class="terminal__prompt">$</span> <span class="terminal__cursor" />
             </p>
@@ -160,23 +177,26 @@ useSeo(() => ({
 
       <div v-if="loading" class="latest__grid" aria-label="文章加载中">
         <div v-for="item in 3" :key="item" class="skeleton-card card" aria-hidden="true">
-          <div class="skeleton-card__cover" />
+          <div class="skeleton-card__cover skeleton" />
           <div class="skeleton-card__body">
-            <span class="skeleton-line skeleton-line--short" />
-            <span class="skeleton-line" />
-            <span class="skeleton-line skeleton-line--medium" />
+            <span class="skeleton-line skeleton skeleton-line--short" />
+            <span class="skeleton-line skeleton" />
+            <span class="skeleton-line skeleton skeleton-line--medium" />
           </div>
         </div>
       </div>
 
-      <div v-else-if="error" class="state-card card">
+      <div v-else-if="error" class="state-card state-card--inline card">
         <p class="mono">SIGNAL_ERROR</p>
         <h3>文章暂时没有加载出来</h3>
         <p>{{ error }}</p>
         <button type="button" class="btn btn--sm" @click="loadLatest">重新连接</button>
       </div>
 
-      <div v-else-if="latestArticles.length === 0" class="state-card card state-card--empty">
+      <div
+        v-else-if="latestArticles.length === 0"
+        class="state-card state-card--inline card state-card--empty"
+      >
         <span class="state-card__glyph mono">[ EMPTY_LOG ]</span>
         <h3>第一篇文章，正在草稿箱里发光。</h3>
         <p>内容正在准备中。等一等，或者去关于页认识一下饿师傅。</p>
@@ -248,7 +268,7 @@ useSeo(() => ({
 .hero__sign {
   margin-top: 12px;
   color: var(--muted);
-  font-size: 0.64rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.05em;
 }
 
@@ -273,14 +293,14 @@ useSeo(() => ({
 
 .hero__meta dt {
   color: var(--muted);
-  font-size: 0.56rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.18em;
 }
 
 .hero__meta dd {
   margin: 0;
   color: var(--text-soft);
-  font-size: 0.67rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.04em;
 }
 
@@ -350,7 +370,7 @@ useSeo(() => ({
   border-bottom: 1px solid var(--border);
   background: var(--surface-alt);
   color: var(--muted);
-  font-size: 0.61rem;
+  font-size: var(--text-caption);
 }
 
 .terminal__lights {
@@ -390,6 +410,25 @@ useSeo(() => ({
   color: #d7edf8;
   font-size: 0.7rem;
   line-height: 1.7;
+}
+
+.terminal__entry {
+  display: block;
+  color: inherit;
+}
+
+.terminal__entry.is-link {
+  border-radius: 5px;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.terminal__entry.is-link:hover {
+  background: rgba(var(--brand-rgb), 0.08);
+  color: inherit;
+}
+
+.terminal__entry.is-link:hover .terminal__result {
+  color: var(--brand);
 }
 
 .terminal__command,
@@ -439,7 +478,7 @@ useSeo(() => ({
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
   box-shadow: var(--shadow-sm);
@@ -455,12 +494,8 @@ useSeo(() => ({
 .floating-chip--two {
   top: 2%;
   left: 0;
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   transform: rotate(-5deg);
-}
-
-:root[data-theme='dark'] .floating-chip--two {
-  color: var(--brand);
 }
 
 .latest {
@@ -486,13 +521,13 @@ useSeo(() => ({
   gap: 8px;
   padding-bottom: 5px;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.09em;
 }
 
 .section-heading__link span {
   font-size: 1rem;
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   transition: transform var(--duration-fast) var(--ease-out);
 }
 
@@ -506,69 +541,8 @@ useSeo(() => ({
   gap: 17px;
 }
 
-.skeleton-card {
-  overflow: hidden;
-}
-
-.skeleton-card__cover {
-  height: 178px;
-  background: linear-gradient(
-    100deg,
-    var(--surface-alt) 20%,
-    rgba(var(--brand-rgb), 0.15) 40%,
-    var(--surface-alt) 60%
-  );
-  background-size: 220% 100%;
-  animation: shimmer 1.7s ease-in-out infinite;
-}
-
-.skeleton-card__body {
-  display: grid;
-  gap: 13px;
-  padding: 20px;
-}
-
-.skeleton-line {
-  height: 10px;
-  border-radius: 5px;
-  background: var(--surface-alt);
-}
-
-.skeleton-line--short {
-  width: 34%;
-}
-
-.skeleton-line--medium {
-  width: 72%;
-}
-
-.state-card {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  padding: 34px;
-}
-
-.state-card p:not(.mono) {
-  color: var(--muted);
-  font-size: 0.86rem;
-}
-
 .state-card h3 {
   font-size: 1.2rem;
-}
-
-.state-card .btn {
-  margin-top: 8px;
-}
-
-.state-card__glyph {
-  color: var(--brand-deep);
-  font-size: 0.68rem;
-}
-
-:root[data-theme='dark'] .state-card__glyph {
-  color: var(--brand);
 }
 
 .portals {
@@ -599,7 +573,7 @@ useSeo(() => ({
 .portal-card__index {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 0.59rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.1em;
 }
 
@@ -618,12 +592,8 @@ useSeo(() => ({
 
 .portal-card__arrow {
   align-self: end;
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-size: 1.2rem;
-}
-
-:root[data-theme='dark'] .portal-card__arrow {
-  color: var(--brand);
 }
 
 @keyframes terminal-float {
@@ -654,15 +624,6 @@ useSeo(() => ({
   }
   to {
     transform: translate(-200px, 26px) rotate(-360deg);
-  }
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -20% 0;
   }
 }
 
@@ -725,7 +686,7 @@ useSeo(() => ({
 
   .terminal__body {
     min-height: 260px;
-    font-size: 0.65rem;
+    font-size: var(--text-caption);
   }
 }
 </style>

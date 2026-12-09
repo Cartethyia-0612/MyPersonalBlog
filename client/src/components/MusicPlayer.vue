@@ -200,6 +200,13 @@ onBeforeUnmount(() => {
         </Transition>
 
         <div class="music-bar">
+          <div v-if="player.error" class="music-bar__error" role="alert">
+            <span class="music-bar__error-code mono">PLAYBACK_ERROR</span>
+            <span class="music-bar__error-text">{{ player.error }}</span>
+            <button type="button" class="music-bar__retry" @click="player.retryPlayback">
+              重试
+            </button>
+          </div>
           <div class="music-bar__inner">
             <div class="now-playing">
               <div class="now-playing__cover">
@@ -501,8 +508,9 @@ onBeforeUnmount(() => {
         v-if="player.hidden"
         type="button"
         class="music-restore"
-        aria-label="显示音乐播放器"
-        title="显示音乐播放器"
+        :class="{ 'is-error': player.error }"
+        :aria-label="player.error ? `显示音乐播放器，当前错误：${player.error}` : '显示音乐播放器'"
+        :title="player.error || '显示音乐播放器'"
         @click="player.showPlayer"
       >
         <span class="music-restore__icon" aria-hidden="true">
@@ -519,7 +527,8 @@ onBeforeUnmount(() => {
           <small class="mono">MUSIC</small>
           <strong>{{ player.currentTrack?.name || '音乐播放器已隐藏' }}</strong>
         </span>
-        <span v-if="player.isPlaying" class="music-restore__eq" aria-hidden="true">
+        <span v-if="player.error" class="music-restore__error" aria-hidden="true">!</span>
+        <span v-if="player.isPlaying && !player.error" class="music-restore__eq" aria-hidden="true">
           <i /><i /><i />
         </span>
         <svg
@@ -555,6 +564,49 @@ onBeforeUnmount(() => {
   background: var(--header-bg);
   box-shadow: 0 -18px 50px -32px rgba(3, 25, 42, 0.6);
   backdrop-filter: blur(calc(22px * var(--blur-factor))) saturate(1.25);
+}
+
+.music-bar__error {
+  display: flex;
+  width: min(100% - 32px, 1240px);
+  align-items: center;
+  gap: 8px;
+  margin-inline: auto;
+  padding: 7px 0 0;
+  color: #b83e3e;
+  font-size: var(--text-caption);
+}
+
+:root[data-theme='dark'] .music-bar__error {
+  color: #ff9a9a;
+}
+
+.music-bar__error-code {
+  flex: none;
+  letter-spacing: 0.08em;
+  opacity: 0.78;
+}
+
+.music-bar__error-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-bar__retry {
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-caption);
+}
+
+.music-bar__retry:hover {
+  background: rgba(220, 80, 80, 0.1);
 }
 
 .music-bar__inner {
@@ -607,11 +659,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   place-items: center;
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .now-playing__fallback {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .now-playing__copy {
@@ -621,13 +669,9 @@ onBeforeUnmount(() => {
 }
 
 .now-playing__copy > .mono {
-  color: var(--brand-deep);
-  font-size: 0.48rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.12em;
-}
-
-:root[data-theme='dark'] .now-playing__copy > .mono {
-  color: var(--brand);
 }
 
 .now-playing__copy strong {
@@ -642,7 +686,7 @@ onBeforeUnmount(() => {
 .now-playing__copy small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -753,7 +797,7 @@ onBeforeUnmount(() => {
 .music-progress > .mono {
   flex: none;
   color: var(--muted);
-  font-size: 0.53rem;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -825,20 +869,16 @@ input[type='range']::-moz-range-thumb {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 0.6rem;
+  font-size: var(--text-caption);
   white-space: nowrap;
 }
 
 .music-mode:hover,
 .music-queue-toggle:hover {
-  color: var(--brand-deep);
+  color: var(--brand-ink);
 }
 
 :root[data-theme='dark'] .music-mode:hover,
-:root[data-theme='dark'] .music-queue-toggle:hover {
-  color: var(--brand);
-}
-
 .music-mode span {
   display: none;
 }
@@ -856,7 +896,7 @@ input[type='range']::-moz-range-thumb {
 }
 
 .music-queue-toggle .mono {
-  font-size: 0.52rem;
+  font-size: var(--text-caption);
 }
 
 .music-hide {
@@ -930,6 +970,27 @@ input[type='range']::-moz-range-thumb {
   transform: translateY(-2px);
 }
 
+.music-restore.is-error {
+  border-color: rgba(220, 80, 80, 0.45);
+}
+
+.music-restore__error {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(220, 80, 80, 0.16);
+  color: #b83e3e;
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+:root[data-theme='dark'] .music-restore__error {
+  color: #ff9a9a;
+}
+
 .music-restore__icon {
   display: grid;
   width: 30px;
@@ -939,17 +1000,13 @@ input[type='range']::-moz-range-thumb {
   overflow: hidden;
   border-radius: 50%;
   background: rgba(var(--brand-rgb), 0.14);
-  color: var(--brand-deep);
+  color: var(--brand-ink);
 }
 
 .music-restore__icon img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-:root[data-theme='dark'] .music-restore__icon {
-  color: var(--brand);
 }
 
 .music-restore__copy {
@@ -959,21 +1016,17 @@ input[type='range']::-moz-range-thumb {
 }
 
 .music-restore__copy small {
-  color: var(--brand-deep);
-  font-size: 0.46rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.1em;
-}
-
-:root[data-theme='dark'] .music-restore__copy small {
-  color: var(--brand);
 }
 
 .music-restore__copy strong {
   overflow: hidden;
   max-width: 170px;
   color: var(--text-soft);
-  font-size: 0.66rem;
-  font-weight: 550;
+  font-size: var(--text-caption);
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1043,14 +1096,10 @@ input[type='range']::-moz-range-thumb {
 .mobile-volume-button:hover,
 .mobile-volume-button[aria-expanded='true'] {
   background: rgba(var(--brand-rgb), 0.11);
-  color: var(--brand-deep);
+  color: var(--brand-ink);
 }
 
 :root[data-theme='dark'] .mobile-volume-button:hover,
-:root[data-theme='dark'] .mobile-volume-button[aria-expanded='true'] {
-  color: var(--brand);
-}
-
 .mobile-volume-popover {
   position: absolute;
   bottom: calc(100% + 12px);
@@ -1072,14 +1121,10 @@ input[type='range']::-moz-range-thumb {
 .mobile-volume-popover__value {
   width: 100%;
   flex: none;
-  color: var(--brand-deep);
-  font-size: 0.55rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
   text-align: center;
-}
-
-:root[data-theme='dark'] .mobile-volume-popover__value {
-  color: var(--brand);
 }
 
 .mobile-volume-popover input[type='range'] {
@@ -1146,13 +1191,9 @@ input[type='range']::-moz-range-thumb {
 }
 
 .music-panel__head p {
-  color: var(--brand-deep);
-  font-size: 0.54rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.1em;
-}
-
-:root[data-theme='dark'] .music-panel__head p {
-  color: var(--brand);
 }
 
 .music-panel__head h2 {
@@ -1202,7 +1243,7 @@ input[type='range']::-moz-range-thumb {
   gap: 8px;
   padding: 34px;
   color: var(--muted);
-  font-size: 0.64rem;
+  font-size: var(--text-caption);
   text-align: center;
 }
 
@@ -1211,11 +1252,7 @@ input[type='range']::-moz-range-thumb {
 }
 
 .music-panel__empty .mono {
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .music-panel__empty .mono {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .music-panel__empty p {
@@ -1266,15 +1303,11 @@ input[type='range']::-moz-range-thumb {
   flex: none;
   place-items: center;
   color: var(--muted);
-  font-size: 0.56rem;
+  font-size: var(--text-caption);
 }
 
 .track-row.is-current .track-row__index {
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .track-row.is-current .track-row__index {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .track-row__copy {
@@ -1287,7 +1320,7 @@ input[type='range']::-moz-range-thumb {
 .track-row__copy strong {
   overflow: hidden;
   font-size: 0.75rem;
-  font-weight: 550;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1295,24 +1328,20 @@ input[type='range']::-moz-range-thumb {
 .track-row__copy small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.61rem;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .track-row__now {
-  color: var(--brand-deep);
-  font-size: 0.48rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
-}
-
-:root[data-theme='dark'] .track-row__now {
-  color: var(--brand);
 }
 
 .track-row__play {
   display: none;
-  color: var(--brand-deep);
+  color: var(--brand-ink);
 }
 
 .track-row:hover .track-row__play {
@@ -1409,7 +1438,7 @@ input[type='range']::-moz-range-thumb {
   }
 
   .music-progress > .mono {
-    font-size: 0.48rem;
+    font-size: var(--text-caption);
   }
 
   .now-playing__cover {
@@ -1430,7 +1459,7 @@ input[type='range']::-moz-range-thumb {
 
   .now-playing__copy small {
     max-width: 45vw;
-    font-size: 0.56rem;
+    font-size: var(--text-caption);
   }
 
   .music-hide {
@@ -1450,12 +1479,28 @@ input[type='range']::-moz-range-thumb {
   .music-restore {
     bottom: 13px;
     left: 13px;
-    max-width: min(260px, calc(100vw - 90px));
-    padding: 7px 9px 7px 7px;
+    width: 44px;
+    height: 44px;
+    max-width: none;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
   }
 
-  .music-restore__copy strong {
-    max-width: 120px;
+  .music-restore__copy,
+  .music-restore__eq,
+  .music-restore__chevron {
+    display: none;
+  }
+
+  .music-restore__icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .music-bar__error {
+    width: calc(100% - 24px);
+    padding-top: 6px;
   }
 
   .music-mode span {

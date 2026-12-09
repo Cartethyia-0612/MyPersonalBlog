@@ -63,7 +63,7 @@ useSeo(() => ({
 .not-found__code {
   margin-top: 16px;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.14em;
 }
 </style>

@@ -49,13 +49,13 @@ useSeo(() => ({
     <div class="about-grid container">
       <main class="about-content card">
         <div v-if="loading" class="about-skeleton" aria-label="关于页加载中">
-          <span class="skeleton-line skeleton-line--short" />
-          <span class="skeleton-line" />
-          <span class="skeleton-line" />
-          <span class="skeleton-line skeleton-line--medium" />
-          <span class="skeleton-block" />
-          <span class="skeleton-line" />
-          <span class="skeleton-line skeleton-line--short" />
+          <span class="skeleton-line skeleton skeleton-line--short" />
+          <span class="skeleton-line skeleton" />
+          <span class="skeleton-line skeleton" />
+          <span class="skeleton-line skeleton skeleton-line--medium" />
+          <span class="skeleton-block skeleton" />
+          <span class="skeleton-line skeleton" />
+          <span class="skeleton-line skeleton skeleton-line--short" />
         </div>
 
         <div v-else-if="error" class="about-error">
@@ -165,7 +165,7 @@ useSeo(() => ({
 .identity-card__head p {
   margin-top: 5px;
   color: var(--muted);
-  font-size: 0.63rem;
+  font-size: var(--text-caption);
 }
 
 .identity-card__facts {
@@ -186,21 +186,21 @@ useSeo(() => ({
 .identity-card__facts dt {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.57rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.09em;
 }
 
 .identity-card__facts dd {
   margin: 0;
   color: var(--text-soft);
-  font-size: 0.68rem;
+  font-size: var(--text-caption);
   text-align: right;
 }
 
 .identity-card__disabled {
   color: #2f9e6e !important;
   font-family: var(--font-mono);
-  font-size: 0.6rem !important;
+  font-size: var(--text-caption) !important;
 }
 
 :root[data-theme='dark'] .identity-card__disabled {
@@ -212,13 +212,9 @@ useSeo(() => ({
 }
 
 .aside-note > p:first-child {
-  color: var(--brand-deep);
-  font-size: 0.6rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
-}
-
-:root[data-theme='dark'] .aside-note > p:first-child {
-  color: var(--brand);
 }
 
 .aside-note > p:not(:first-child) {
@@ -231,12 +227,8 @@ useSeo(() => ({
 .aside-note__link {
   display: inline-block;
   margin-top: 14px;
-  color: var(--brand-deep);
-  font-size: 0.62rem;
-}
-
-:root[data-theme='dark'] .aside-note__link {
-  color: var(--brand);
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
 }
 
 .about-error {
@@ -246,12 +238,8 @@ useSeo(() => ({
 }
 
 .about-error > .mono {
-  color: var(--brand-deep);
-  font-size: 0.64rem;
-}
-
-:root[data-theme='dark'] .about-error > .mono {
-  color: var(--brand);
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
 }
 
 .about-error h2 {
@@ -266,30 +254,6 @@ useSeo(() => ({
 .about-skeleton {
   display: grid;
   gap: 16px;
-}
-
-.skeleton-line {
-  display: block;
-  width: 100%;
-  height: 11px;
-  border-radius: 5px;
-  background: var(--surface-alt);
-}
-
-.skeleton-line--short {
-  width: 32%;
-}
-
-.skeleton-line--medium {
-  width: 76%;
-}
-
-.skeleton-block {
-  display: block;
-  width: 100%;
-  height: 160px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-alt);
 }
 
 @media (max-width: 900px) {

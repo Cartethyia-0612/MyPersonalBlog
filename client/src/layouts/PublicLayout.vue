@@ -13,6 +13,7 @@ const siteStore = useSiteStore()
 const playerStore = usePlayerStore()
 
 const hasPlayer = computed(() => playerStore.hasVisiblePlayer)
+const hasPlayerRestore = computed(() => playerStore.hasPlaylists && playerStore.hidden)
 
 onMounted(() => {
   void siteStore.load()
@@ -21,7 +22,10 @@ onMounted(() => {
 
 <template>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
-  <div class="public-layout" :class="{ 'has-player': hasPlayer }">
+  <div
+    class="public-layout"
+    :class="{ 'has-player': hasPlayer, 'has-player-restore': hasPlayerRestore }"
+  >
     <div class="public-layout__ambient" aria-hidden="true">
       <span class="public-layout__glow public-layout__glow--one" />
       <span class="public-layout__glow public-layout__glow--two" />
@@ -52,6 +56,10 @@ onMounted(() => {
 .public-layout.has-player {
   --backtop-bottom: 96px;
   padding-bottom: 82px;
+}
+
+.public-layout.has-player-restore {
+  padding-bottom: 76px;
 }
 
 .public-layout__ambient {
@@ -92,6 +100,10 @@ onMounted(() => {
   .public-layout.has-player {
     --backtop-bottom: 112px;
     padding-bottom: 102px;
+  }
+
+  .public-layout.has-player-restore {
+    padding-bottom: 64px;
   }
 }
 </style>

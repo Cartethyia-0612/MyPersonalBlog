@@ -371,6 +371,15 @@ export const usePlayerStore = defineStore('player', () => {
     return loadPlaylists()
   }
 
+  async function retryPlayback(): Promise<void> {
+    error.value = ''
+    if (currentTrack.value) {
+      await play()
+      return
+    }
+    await retry()
+  }
+
   return {
     playlists,
     currentPlaylistId,
@@ -395,6 +404,7 @@ export const usePlayerStore = defineStore('player', () => {
     modeLabel,
     init,
     retry,
+    retryPlayback,
     play,
     pause,
     toggle,

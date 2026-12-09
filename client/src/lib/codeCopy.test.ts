@@ -4,7 +4,8 @@ import { copyCodeText, decorateCodeBlocks, handleCodeCopyClick } from './codeCop
 
 function makeRoot(): HTMLElement {
   const root = document.createElement('div')
-  root.innerHTML = '<pre class="hljs"><code>const answer = 42</code></pre>'
+  root.innerHTML =
+    '<pre class="hljs" data-language="typescript"><code class="language-typescript">const answer = 42</code></pre>'
   document.body.appendChild(root)
   return root
 }
@@ -33,8 +34,17 @@ describe('code block copy', () => {
     expect(block).not.toBeNull()
     expect(block?.querySelector('pre')).not.toBeNull()
     expect(block?.querySelector('.code-copy')).not.toBeNull()
+    expect(block?.querySelector('.code-lang')?.textContent).toBe('TS')
     expect(block?.querySelector('pre .code-copy')).toBeNull()
     expect(root.querySelectorAll('.code-copy')).toHaveLength(1)
+  })
+
+  it('omits the language badge when a fence has no language', () => {
+    const root = document.createElement('div')
+    root.innerHTML = '<pre class="hljs"><code>plain</code></pre>'
+    document.body.appendChild(root)
+    decorateCodeBlocks(root)
+    expect(root.querySelector('.code-lang')).toBeNull()
   })
 
   it('copies the code text and restores the button after one second', async () => {

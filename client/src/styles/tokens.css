@@ -29,9 +29,13 @@
   /* text */
   --text: #0a2033;
   --text-soft: #36566e;
-  --muted: #6a879b;
+  --muted: #4f6c80;
+  --meta-label: #405f74;
   --inverse: #f4fcff;
   --link: #1177a3;
+  --brand-ink: var(--brand-deep);
+  --text-caption: 0.6875rem;
+  --text-meta: 0.75rem;
 
   /* lines & shadows */
   --border: rgba(18, 84, 120, 0.14);
@@ -93,8 +97,10 @@
   --text: #e9f8ff;
   --text-soft: #b3d2e2;
   --muted: #87a4b7;
+  --meta-label: #a9c6d8;
   --inverse: #04111d;
   --link: #66ccff;
+  --brand-ink: var(--brand);
 
   --border: rgba(133, 216, 255, 0.14);
   --border-strong: rgba(133, 216, 255, 0.3);

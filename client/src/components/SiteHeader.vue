@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import BrandMark from '@/components/BrandMark.vue'
 import AppearanceSettings from '@/components/AppearanceSettings.vue'
+import { lockBodyScroll, unlockBodyScroll } from '@/lib/dialog'
 import { useSiteStore } from '@/stores/site'
 
 const siteStore = useSiteStore()
 const route = useRoute()
 const menuOpen = ref(false)
 const iconFailed = ref(false)
+const menuToggle = ref<HTMLButtonElement | null>(null)
+const mobileNav = ref<HTMLElement | null>(null)
 
 const navItems = [
   { label: '首页', to: '/', exact: true },
@@ -29,7 +32,7 @@ const siteIcon = computed(() => siteStore.site.icon || '/favicon.svg')
 watch(
   () => route.fullPath,
   () => {
-    menuOpen.value = false
+    closeMenu(false)
   },
 )
 
@@ -40,12 +43,36 @@ watch(
   },
 )
 
+function closeMenu(restoreFocus = true): void {
+  if (!menuOpen.value) return
+  menuOpen.value = false
+  unlockBodyScroll()
+  if (restoreFocus) {
+    void nextTick(() => menuToggle.value?.focus())
+  }
+}
+
+function toggleMenu(): void {
+  if (menuOpen.value) {
+    closeMenu()
+    return
+  }
+  menuOpen.value = true
+  lockBodyScroll()
+  void nextTick(() => {
+    mobileNav.value?.querySelector<HTMLElement>('a')?.focus()
+  })
+}
+
 function handleDocumentKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && menuOpen.value) menuOpen.value = false
+  if (event.key === 'Escape' && menuOpen.value) closeMenu()
 }
 
 onMounted(() => document.addEventListener('keydown', handleDocumentKeydown))
-onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeydown))
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', handleDocumentKeydown)
+  if (menuOpen.value) unlockBodyScroll()
+})
 </script>
 
 <template>
@@ -108,12 +135,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeyd
           </svg>
         </RouterLink>
         <button
+          ref="menuToggle"
           type="button"
           class="menu-toggle icon-btn"
           :aria-expanded="menuOpen"
           aria-controls="mobile-nav"
           :aria-label="menuOpen ? '关闭导航菜单' : '打开导航菜单'"
-          @click="menuOpen = !menuOpen"
+          @click="toggleMenu"
         >
           <svg
             v-if="!menuOpen"
@@ -145,8 +173,20 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeyd
       </div>
     </div>
 
+    <Teleport to="body">
+      <Transition name="menu-backdrop">
+        <div v-if="menuOpen" class="mobile-nav-backdrop" aria-hidden="true" @click="closeMenu()" />
+      </Transition>
+    </Teleport>
+
     <Transition name="menu">
-      <nav v-if="menuOpen" id="mobile-nav" class="mobile-nav" aria-label="移动端导航">
+      <nav
+        v-if="menuOpen"
+        id="mobile-nav"
+        ref="mobileNav"
+        class="mobile-nav"
+        aria-label="移动端导航"
+      >
         <div class="container mobile-nav__inner">
           <RouterLink
             v-for="(item, index) in navItems"
@@ -244,7 +284,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeyd
 }
 
 .brand__sub {
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.17em;
   color: var(--muted);
 }
@@ -280,15 +320,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeyd
 
 .nav-link.is-active {
   background: rgba(var(--brand-rgb), 0.15);
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .nav-link.is-active {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .nav-link__index {
-  font-size: 0.56rem;
+  font-size: var(--text-caption);
   opacity: 0.65;
 }
 
@@ -303,7 +339,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeyd
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 0.57rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.12em;
 }
 
@@ -319,7 +355,17 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeyd
   display: none;
 }
 
+.mobile-nav-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(3, 12, 20, 0.38);
+  backdrop-filter: blur(calc(2px * var(--blur-factor)));
+}
+
 .mobile-nav {
+  position: relative;
+  z-index: 1;
   border-top: 1px solid var(--border);
   background: var(--surface-solid);
 }
@@ -344,7 +390,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeyd
 .mobile-nav__link span {
   width: 22px;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
 }
 
 .mobile-nav__link svg {
@@ -354,11 +400,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeyd
 
 .mobile-nav__link.is-active {
   background: rgba(var(--brand-rgb), 0.11);
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .mobile-nav__link.is-active {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .menu-enter-active,
@@ -372,6 +414,16 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleDocumentKeyd
 .menu-leave-to {
   opacity: 0;
   transform: translateY(-8px);
+}
+
+.menu-backdrop-enter-active,
+.menu-backdrop-leave-active {
+  transition: opacity var(--duration-fast) ease;
+}
+
+.menu-backdrop-enter-from,
+.menu-backdrop-leave-to {
+  opacity: 0;
 }
 
 @media (max-width: 860px) {

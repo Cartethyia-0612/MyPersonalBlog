@@ -161,6 +161,114 @@ describe('public content APIs', () => {
     expect(gone.status).toBe(404)
   })
 
+  it('filters the archive by keyword and returns the full tag pool', async () => {
+    const { testContext, agent, csrfToken } = await setupAdmin()
+
+    const create = (payload: Record<string, unknown>) =>
+      agent
+        .post('/api/admin/articles')
+        .set('X-CSRF-Token', csrfToken)
+        .send({ contentMd: '正文', ...payload })
+
+    expect(
+      (
+        await create({
+          title: 'Vue 组合式 API 深入',
+          summary: '从 ref 到 effect',
+          tags: ['Vue', '前端'],
+          status: 'published',
+          slug: 'vue-composition',
+        })
+      ).status,
+    ).toBe(201)
+    expect(
+      (
+        await create({
+          title: 'Node 流式响应',
+          summary: '背压与管道',
+          tags: ['Node'],
+          status: 'published',
+          slug: 'node-streams',
+        })
+      ).status,
+    ).toBe(201)
+    expect(
+      (
+        await create({
+          title: '隐藏草稿',
+          summary: '不应出现在搜索中',
+          tags: ['Vue'],
+          status: 'draft',
+          slug: 'hidden-draft',
+        })
+      ).status,
+    ).toBe(201)
+
+    const byTitle = await request(testContext.app).get('/api/articles?q=Vue')
+    expect(byTitle.body.items).toHaveLength(1)
+    expect(byTitle.body.items[0].slug).toBe('vue-composition')
+
+    const bySummary = await request(testContext.app).get('/api/articles?q=背压')
+    expect(bySummary.body.items).toHaveLength(1)
+    expect(bySummary.body.items[0].slug).toBe('node-streams')
+
+    const combined = await request(testContext.app).get('/api/articles?q=Node&tag=Node')
+    expect(combined.body.items).toHaveLength(1)
+
+    const noMatch = await request(testContext.app).get('/api/articles?q=不存在的关键词')
+    expect(noMatch.body.items).toEqual([])
+
+    const tags = await request(testContext.app).get('/api/articles/tags')
+    expect(tags.status).toBe(200)
+    expect(tags.body.items).toEqual(
+      expect.arrayContaining([
+        { tag: 'Vue', count: 1 },
+        { tag: '前端', count: 1 },
+        { tag: 'Node', count: 1 },
+      ]),
+    )
+    expect(tags.body.items).toHaveLength(3)
+  })
+
+  it('returns the older and newer published neighbours of an article', async () => {
+    const { testContext, agent, csrfToken } = await setupAdmin()
+
+    const create = async (title: string, slug: string) => {
+      const response = await agent
+        .post('/api/admin/articles')
+        .set('X-CSRF-Token', csrfToken)
+        .send({ title, slug, contentMd: '正文', status: 'published' })
+      expect(response.status).toBe(201)
+      return response.body.article.id as number
+    }
+
+    const olderId = await create('较早的文章', 'older-post')
+    const middleId = await create('中间的文章', 'middle-post')
+    const newerId = await create('较新的文章', 'newer-post')
+
+    const setPublishedAt = (id: number, publishedAt: string) => {
+      testContext.db
+        .prepare('UPDATE articles SET published_at = ? WHERE id = ?')
+        .run(publishedAt, id)
+    }
+    setPublishedAt(olderId, '2026-01-01T00:00:00.000Z')
+    setPublishedAt(middleId, '2026-01-02T00:00:00.000Z')
+    setPublishedAt(newerId, '2026-01-03T00:00:00.000Z')
+
+    const middle = await request(testContext.app).get('/api/articles/middle-post')
+    expect(middle.status).toBe(200)
+    expect(middle.body.previous.slug).toBe('older-post')
+    expect(middle.body.next.slug).toBe('newer-post')
+
+    const first = await request(testContext.app).get('/api/articles/older-post')
+    expect(first.body.previous).toBeNull()
+    expect(first.body.next.slug).toBe('middle-post')
+
+    const last = await request(testContext.app).get('/api/articles/newer-post')
+    expect(last.body.previous.slug).toBe('middle-post')
+    expect(last.body.next).toBeNull()
+  })
+
   it('rejects a stale article save with a revision conflict', async () => {
     const { agent, csrfToken } = await setupAdmin()
 

@@ -3,7 +3,12 @@ import { Router } from 'express'
 import type { Db } from '../db'
 import { AppError } from '../lib/errors'
 import { parseNumber } from '../lib/http'
-import { listPublishedArticles, getPublishedArticleBySlug } from '../services/articles'
+import {
+  getAdjacentPublishedArticles,
+  getPublishedArticleBySlug,
+  listPublishedArticleTags,
+  listPublishedArticles,
+} from '../services/articles'
 import { listVisibleFriends } from '../services/friends'
 import { fetchPlaylistTracks, getVisiblePlaylist, listVisiblePlaylists } from '../services/music'
 import { getAboutContent, getFooterSettings, getSiteSettings } from '../services/settings'
@@ -22,14 +27,20 @@ export function createPublicRouter(db: Db): Router {
     const page = parseNumber(req.query.page, 1, 1, 100_000)
     const pageSize = parseNumber(req.query.pageSize, 10, 1, 24)
     const tag = typeof req.query.tag === 'string' ? req.query.tag.trim().slice(0, 24) : ''
+    const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : ''
 
     res.json(
       listPublishedArticles(db, {
         page,
         pageSize,
         ...(tag ? { tag } : {}),
+        ...(query ? { query } : {}),
       }),
     )
+  })
+
+  router.get('/articles/tags', (_req, res) => {
+    res.json({ items: listPublishedArticleTags(db) })
   })
 
   router.get('/articles/:slug', (req, res) => {
@@ -39,7 +50,7 @@ export function createPublicRouter(db: Db): Router {
     }
     const article = getPublishedArticleBySlug(db, slug)
     if (!article) throw new AppError(404, 'ARTICLE_NOT_FOUND', '文章不存在')
-    res.json({ article })
+    res.json({ article, ...getAdjacentPublishedArticles(db, article) })
   })
 
   router.get('/friends', (_req, res) => {

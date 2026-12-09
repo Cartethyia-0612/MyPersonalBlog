@@ -90,6 +90,33 @@
   box-shadow: var(--shadow-sm);
 }
 
+.markdown-body .markdown-image {
+  cursor: zoom-in;
+}
+
+.markdown-body .markdown-image:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 4px;
+}
+
+.markdown-body .markdown-figure {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  margin: 1.6em auto;
+}
+
+.markdown-body .markdown-figure img {
+  margin: 0;
+}
+
+.markdown-body .markdown-figure__caption {
+  color: var(--muted);
+  font-size: var(--text-meta);
+  line-height: 1.65;
+  text-align: center;
+}
+
 .markdown-body hr {
   height: 1px;
   margin: 2.4em 0;
@@ -102,19 +129,15 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface-alt);
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-family: var(--font-mono);
   font-size: 0.86em;
-}
-
-:root[data-theme='dark'] .markdown-body code {
-  color: var(--brand);
 }
 
 .markdown-body pre {
   position: relative;
   overflow-x: auto;
-  padding: 18px 82px 18px 20px;
+  padding: 18px 104px 18px 20px;
   border: 1px solid rgba(var(--brand-rgb), 0.14);
   border-radius: var(--radius-md);
   background: var(--code-bg);
@@ -160,6 +183,41 @@
   width: 14px;
   height: 14px;
   pointer-events: none;
+}
+
+.markdown-body .code-lang {
+  position: absolute;
+  top: 9px;
+  right: 47px;
+  z-index: 2;
+  display: inline-flex;
+  height: 28px;
+  max-width: 52px;
+  align-items: center;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 1px solid rgba(215, 237, 248, 0.18);
+  border-radius: 7px;
+  background: rgba(3, 15, 25, 0.72);
+  color: #9fc3d5;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.72;
+  transition:
+    opacity 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+  backdrop-filter: blur(calc(8px * var(--blur-factor)));
+}
+
+.markdown-body .code-block:hover .code-lang,
+.markdown-body .code-lang:has(+ .code-copy:focus-visible) {
+  border-color: rgba(var(--brand-rgb), 0.45);
+  color: #d7edf8;
+  opacity: 1;
 }
 
 .markdown-body .code-block:hover .code-copy,
@@ -258,7 +316,7 @@
 
 @media (max-width: 640px) {
   .markdown-body pre {
-    padding-right: 66px;
+    padding-right: 92px;
   }
 
   .markdown-body .code-copy {
@@ -267,5 +325,13 @@
     width: 28px;
     min-width: 28px;
     height: 26px;
+  }
+
+  .markdown-body .code-lang {
+    top: 7px;
+    right: 41px;
+    height: 26px;
+    max-width: 46px;
+    padding: 0 6px;
   }
 }

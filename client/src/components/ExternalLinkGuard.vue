@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
+import { useDialogA11y } from '@/lib/dialog'
 import {
   hasExternalLinkConsent,
   rememberExternalLinkConsent,
@@ -13,8 +14,12 @@ const remember = ref(false)
 const panel = ref<HTMLElement | null>(null)
 const cancelButton = ref<HTMLButtonElement | null>(null)
 
-let lastFocused: HTMLElement | null = null
-let previousBodyOverflow = ''
+useDialogA11y({
+  active: () => pending.value !== null,
+  panel,
+  initialFocus: cancelButton,
+  onEscape: () => close(),
+})
 
 function findAnchor(event: MouseEvent): HTMLAnchorElement | null {
   for (const node of event.composedPath()) {
@@ -43,42 +48,12 @@ function onDocumentClick(event: MouseEvent): void {
     return
   }
 
-  lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
   pending.value = target
   remember.value = false
 }
 
-function onDocumentKeydown(event: KeyboardEvent): void {
-  if (!pending.value) return
-
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    close()
-    return
-  }
-  if (event.key !== 'Tab' || !panel.value) return
-
-  const focusable = Array.from(
-    panel.value.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  ).filter((element) => element.offsetParent !== null)
-  if (focusable.length === 0) return
-
-  const first = focusable[0]
-  const last = focusable[focusable.length - 1]
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault()
-    first.focus()
-  }
-}
-
 function close(): void {
   pending.value = null
-  void nextTick(() => lastFocused?.focus())
 }
 
 function cancel(): void {
@@ -108,30 +83,17 @@ function confirm(): void {
   openInNewTab(target.url)
 }
 
-watch(pending, (value) => {
-  if (value) {
-    previousBodyOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    void nextTick(() => cancelButton.value?.focus())
-    return
-  }
-  document.body.style.overflow = previousBodyOverflow
-})
-
 onMounted(() => {
   // Bubble phase: a link's own click handler runs first. If it already handled
   // the click (for example Cap's attribution link calls preventDefault and
   // window.open itself), the guard must not open a second tab or a prompt.
   document.addEventListener('click', onDocumentClick)
   document.addEventListener('auxclick', onDocumentClick)
-  document.addEventListener('keydown', onDocumentKeydown)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick)
   document.removeEventListener('auxclick', onDocumentClick)
-  document.removeEventListener('keydown', onDocumentKeydown)
-  document.body.style.overflow = previousBodyOverflow
 })
 </script>
 
@@ -143,6 +105,7 @@ onBeforeUnmount(() => {
           ref="panel"
           class="external-guard__panel"
           role="alertdialog"
+          tabindex="-1"
           aria-modal="true"
           aria-labelledby="external-guard-title"
           aria-describedby="external-guard-description"
@@ -228,11 +191,7 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(var(--brand-rgb), 0.35);
   border-radius: 14px;
   background: rgba(var(--brand-rgb), 0.12);
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .external-guard__mark {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .external-guard__head {
@@ -240,13 +199,9 @@ onBeforeUnmount(() => {
 }
 
 .external-guard__head > p:first-child {
-  color: var(--brand-deep);
-  font-size: 0.56rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.12em;
-}
-
-:root[data-theme='dark'] .external-guard__head > p:first-child {
-  color: var(--brand);
 }
 
 .external-guard__head h2 {
@@ -274,14 +229,14 @@ onBeforeUnmount(() => {
 .external-guard__host {
   color: var(--text);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .external-guard__url {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }

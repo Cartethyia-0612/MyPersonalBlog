@@ -6,10 +6,60 @@
   font-display: swap;
 }
 
+/* LXGW WenKai GB has no separate Bold face. Registering Medium for 500-700
+   keeps headings and buttons off browser-synthesized faux bold. */
+@font-face {
+  font-family: 'ESRS WenKai';
+  src: url('/fonts/lxgw-wenkai-gb-subset-medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ESRS WenKai';
+  src: url('/fonts/lxgw-wenkai-gb-subset-medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ESRS WenKai';
+  src: url('/fonts/lxgw-wenkai-gb-subset-medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'ESRS Maple Mono';
   src: url('/fonts/maple-mono-subset.woff2') format('woff2');
   font-style: normal;
   font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ESRS Maple Mono';
+  src: url('/fonts/maple-mono-subset-medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ESRS Maple Mono';
+  src: url('/fonts/maple-mono-subset-semibold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ESRS Maple Mono';
+  src: url('/fonts/maple-mono-subset-bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
   font-display: swap;
 }

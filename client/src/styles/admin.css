@@ -56,7 +56,7 @@
 .admin-sidebar__brand-copy span {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.13em;
 }
 
@@ -74,7 +74,7 @@
   margin: 0 10px 7px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.14em;
 }
 
@@ -100,14 +100,10 @@
 .admin-nav-link.router-link-exact-active,
 .admin-nav-link.is-active {
   background: rgba(var(--brand-rgb), 0.14);
-  color: var(--brand-deep);
+  color: var(--brand-ink);
 }
 
 :root[data-theme='dark'] .admin-nav-link.router-link-exact-active,
-:root[data-theme='dark'] .admin-nav-link.is-active {
-  color: var(--brand);
-}
-
 .admin-nav-link__icon {
   display: grid;
   width: 20px;
@@ -120,7 +116,7 @@
   margin-left: auto;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--text-caption);
 }
 
 .admin-sidebar__foot {
@@ -142,14 +138,10 @@
   place-items: center;
   border-radius: 9px;
   background: rgba(var(--brand-rgb), 0.17);
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  font-weight: 700;
-}
-
-:root[data-theme='dark'] .admin-user__avatar {
-  color: var(--brand);
+  font-weight: 600;
 }
 
 .admin-user__copy {
@@ -169,7 +161,7 @@
 .admin-user__copy span {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--text-caption);
 }
 
 .admin-sidebar__actions {
@@ -206,7 +198,7 @@
   gap: 8px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.06em;
 }
 
@@ -254,7 +246,7 @@
 
 .admin-card__title {
   font-size: 0.92rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .admin-card__hint {
@@ -400,11 +392,7 @@
 
 .admin-filter-tabs button.is-active {
   background: rgba(var(--brand-rgb), 0.17);
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .admin-filter-tabs button.is-active {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .admin-table-wrap {
@@ -422,7 +410,7 @@
   border-bottom: 1px solid var(--border);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.57rem;
+  font-size: var(--text-caption);
   font-weight: 500;
   letter-spacing: 0.09em;
   text-align: left;
@@ -454,7 +442,7 @@
 .admin-table__title span {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.57rem;
+  font-size: var(--text-caption);
   font-weight: 400;
 }
 
@@ -474,7 +462,7 @@
   background: var(--surface-alt);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: var(--text-caption);
   white-space: nowrap;
 }
 
@@ -529,13 +517,9 @@
 }
 
 .admin-empty__glyph {
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-family: var(--font-mono);
-  font-size: 0.66rem;
-}
-
-:root[data-theme='dark'] .admin-empty__glyph {
-  color: var(--brand);
+  font-size: var(--text-caption);
 }
 
 .admin-loading {

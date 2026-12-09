@@ -89,13 +89,9 @@ onBeforeUnmount(() => {
 
 .loading-screen__eyebrow {
   margin-top: 24px;
-  font-size: 0.68rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.18em;
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .loading-screen__eyebrow {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .loading-screen__name {
@@ -114,7 +110,7 @@ onBeforeUnmount(() => {
 }
 
 .loading-screen__prompt {
-  color: var(--brand-deep);
+  color: var(--brand-ink);
 }
 
 .loading-screen__typing {
@@ -148,7 +144,7 @@ onBeforeUnmount(() => {
 
 .loading-screen__hint {
   margin-top: 14px;
-  font-size: 0.6rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.16em;
   color: var(--muted);
 }

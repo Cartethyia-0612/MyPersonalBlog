@@ -255,11 +255,7 @@ useSeo(() => ({
   place-items: center;
   border-radius: 8px;
   background: rgba(var(--brand-rgb), 0.13);
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .stat-card__icon {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .stat-card__label {
@@ -279,7 +275,7 @@ useSeo(() => ({
 .stat-card__meta {
   margin-top: 5px;
   color: var(--muted);
-  font-size: 0.51rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
@@ -302,7 +298,7 @@ useSeo(() => ({
 
 .admin-card__link {
   color: var(--muted);
-  font-size: 0.56rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.06em;
 }
 
@@ -332,7 +328,7 @@ useSeo(() => ({
 .recent-list__title {
   overflow: hidden;
   font-size: 0.83rem;
-  font-weight: 550;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -343,7 +339,7 @@ useSeo(() => ({
   align-items: center;
   gap: 9px;
   color: var(--muted);
-  font-size: 0.55rem;
+  font-size: var(--text-caption);
 }
 
 .security-card {
@@ -364,11 +360,7 @@ useSeo(() => ({
   place-items: center;
   border-radius: 9px;
   background: rgba(var(--brand-rgb), 0.13);
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .security-card__icon {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .security-card h2 {
@@ -417,7 +409,7 @@ useSeo(() => ({
 
 .status-list span:last-child {
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.05em;
 }
 
@@ -458,22 +450,18 @@ useSeo(() => ({
 
 .quick-link > span:first-child {
   color: var(--muted);
-  font-size: 0.53rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
 .quick-link strong {
   font-size: 0.8rem;
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .quick-link > span:last-child {
-  color: var(--brand-deep);
-  font-size: 0.66rem;
-}
-
-:root[data-theme='dark'] .quick-link > span:last-child {
-  color: var(--brand);
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
 }
 
 @media (max-width: 1080px) {

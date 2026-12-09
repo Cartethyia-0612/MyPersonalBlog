@@ -174,7 +174,7 @@ useSeo(() => ({
 
 .about-admin__count {
   color: var(--muted);
-  font-size: 0.56rem;
+  font-size: var(--text-caption);
 }
 
 .about-admin__body {
@@ -193,13 +193,9 @@ useSeo(() => ({
 }
 
 .about-side-card > .mono {
-  color: var(--brand-deep);
-  font-size: 0.56rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.1em;
-}
-
-:root[data-theme='dark'] .about-side-card > .mono {
-  color: var(--brand);
 }
 
 .about-side-card h2 {
@@ -230,11 +226,7 @@ useSeo(() => ({
 }
 
 .about-side-card__link:hover {
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .about-side-card__link:hover {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 @media (max-width: 900px) {

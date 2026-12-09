@@ -24,52 +24,62 @@ const coverStyle = computed(() =>
 
 <template>
   <article class="article-card card">
-    <RouterLink :to="`/articles/${article.slug}`" class="article-card__link">
-      <div
-        class="article-card__cover"
-        :class="{ 'has-image': Boolean(article.coverUrl) }"
-        :style="coverStyle"
-      >
-        <div v-if="!article.coverUrl" class="article-card__pattern" aria-hidden="true">
-          <span class="article-card__staff" />
-          <span class="article-card__note article-card__note--one">♪</span>
-          <span class="article-card__note article-card__note--two">♫</span>
-        </div>
-        <span class="article-card__log mono">{{ logNumber }}</span>
-        <span class="article-card__arrow" aria-hidden="true">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M7 17 17 7M7 7h10v10" />
-          </svg>
-        </span>
+    <RouterLink
+      class="article-card__overlay"
+      :to="`/articles/${article.slug}`"
+      :aria-label="`阅读《${article.title}》`"
+    />
+    <div
+      class="article-card__cover"
+      :class="{ 'has-image': Boolean(article.coverUrl) }"
+      :style="coverStyle"
+    >
+      <div v-if="!article.coverUrl" class="article-card__pattern" aria-hidden="true">
+        <span class="article-card__staff" />
+        <span class="article-card__note article-card__note--one">♪</span>
+        <span class="article-card__note article-card__note--two">♫</span>
       </div>
+      <span class="article-card__log mono">{{ logNumber }}</span>
+      <span class="article-card__arrow" aria-hidden="true">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M7 17 17 7M7 7h10v10" />
+        </svg>
+      </span>
+    </div>
 
-      <div class="article-card__body">
-        <div class="article-card__meta mono">
-          <time :datetime="article.publishedAt ?? undefined">{{
-            formatDate(article.publishedAt)
-          }}</time>
-          <span class="article-card__dot" />
-          <span>{{ article.tags[0] || '未分类' }}</span>
-        </div>
-        <h3 class="article-card__title">{{ article.title }}</h3>
-        <p class="article-card__summary">
-          {{ article.summary || '打开这篇札记，看看留下了什么。' }}
-        </p>
-        <div v-if="article.tags.length" class="article-card__tags">
-          <span v-for="tag in article.tags.slice(0, 3)" :key="tag" class="tag">#{{ tag }}</span>
-        </div>
-        <span class="article-card__read mono">READ_ENTRY <span>→</span></span>
+    <div class="article-card__body">
+      <div class="article-card__meta mono">
+        <time :datetime="article.publishedAt ?? undefined">{{
+          formatDate(article.publishedAt)
+        }}</time>
+        <span class="article-card__dot" />
+        <span>{{ article.tags[0] || '未分类' }}</span>
       </div>
-    </RouterLink>
+      <h3 class="article-card__title">{{ article.title }}</h3>
+      <p class="article-card__summary">
+        {{ article.summary || '打开这篇札记，看看留下了什么。' }}
+      </p>
+      <div v-if="article.tags.length" class="article-card__tags">
+        <RouterLink
+          v-for="tag in article.tags.slice(0, 3)"
+          :key="tag"
+          class="tag"
+          :to="{ name: 'articles', query: { tag } }"
+        >
+          #{{ tag }}
+        </RouterLink>
+      </div>
+      <span class="article-card__read mono">READ_ENTRY <span>→</span></span>
+    </div>
   </article>
 </template>
 
@@ -89,15 +99,16 @@ const coverStyle = computed(() =>
   transform: translateY(-5px);
 }
 
-.article-card__link {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  color: var(--text);
+.article-card__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: var(--radius-md);
 }
 
-.article-card__link:hover {
-  color: var(--text);
+.article-card__overlay:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 3px;
 }
 
 .article-card__cover {
@@ -187,8 +198,8 @@ const coverStyle = computed(() =>
   border: 1px solid rgba(15, 86, 119, 0.25);
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.38);
-  color: var(--brand-deep);
-  font-size: 0.58rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
@@ -208,7 +219,7 @@ const coverStyle = computed(() =>
   border: 1px solid rgba(15, 86, 119, 0.2);
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.38);
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   transition:
     color var(--duration-fast) ease,
     background-color var(--duration-fast) ease,
@@ -239,7 +250,7 @@ const coverStyle = computed(() =>
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.03em;
 }
 
@@ -251,23 +262,25 @@ const coverStyle = computed(() =>
 }
 
 .article-card__title {
+  display: -webkit-box;
+  min-height: 2.9em;
   margin-top: 9px;
+  overflow: hidden;
   font-size: 1.15rem;
   line-height: 1.45;
   letter-spacing: -0.01em;
   transition: color var(--duration-fast) ease;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .article-card:hover .article-card__title {
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .article-card:hover .article-card__title {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .article-card__summary {
   display: -webkit-box;
+  min-height: 3.6em;
   margin-top: 9px;
   overflow: hidden;
   color: var(--muted);
@@ -278,6 +291,8 @@ const coverStyle = computed(() =>
 }
 
 .article-card__tags {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
@@ -285,7 +300,7 @@ const coverStyle = computed(() =>
 }
 
 .article-card__tags .tag {
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
 }
 
 .article-card__read {
@@ -295,18 +310,14 @@ const coverStyle = computed(() =>
   margin-top: auto;
   padding-top: 18px;
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.11em;
 }
 
 .article-card__read span {
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-size: 0.9rem;
   transition: transform var(--duration-fast) var(--ease-out);
-}
-
-:root[data-theme='dark'] .article-card__read span {
-  color: var(--brand);
 }
 
 .article-card:hover .article-card__read span {

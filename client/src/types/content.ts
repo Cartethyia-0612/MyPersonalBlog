@@ -46,6 +46,17 @@ export interface ArticleDetail extends ArticleSummary {
   contentMd: string
 }
 
+export interface ArticleTagCount {
+  tag: string
+  count: number
+}
+
+export interface ArticleDetailPayload {
+  article: ArticleDetail
+  previous: ArticleSummary | null
+  next: ArticleSummary | null
+}
+
 export interface Pagination {
   page: number
   pageSize: number

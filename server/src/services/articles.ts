@@ -63,6 +63,16 @@ export interface Paginated<T> {
   }
 }
 
+export interface ArticleTagCount {
+  tag: string
+  count: number
+}
+
+export interface AdjacentArticles {
+  previous: ArticleSummary | null
+  next: ArticleSummary | null
+}
+
 const SUMMARY_LENGTH = 150
 
 function parseTags(raw: string): string[] {
@@ -282,9 +292,13 @@ function pagination(page: number, pageSize: number, total: number) {
   }
 }
 
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`)
+}
+
 export function listPublishedArticles(
   db: Db,
-  options: { page: number; pageSize: number; tag?: string },
+  options: { page: number; pageSize: number; tag?: string; query?: string },
 ): Paginated<ArticleSummary> {
   const { page, pageSize } = options
   const where = ["status = 'published'", 'published_at IS NOT NULL']
@@ -293,6 +307,12 @@ export function listPublishedArticles(
   if (options.tag) {
     where.push('EXISTS (SELECT 1 FROM json_each(articles.tags_json) AS tag WHERE tag.value = ?)')
     params.push(options.tag)
+  }
+
+  if (options.query) {
+    const escaped = escapeLike(options.query)
+    where.push("(title LIKE ? ESCAPE '\\' OR summary LIKE ? ESCAPE '\\')")
+    params.push(`%${escaped}%`, `%${escaped}%`)
   }
 
   const whereSql = where.join(' AND ')
@@ -314,6 +334,54 @@ export function listPublishedArticles(
   return {
     items: rows.map(toSummary),
     pagination: pagination(page, pageSize, total),
+  }
+}
+
+export function listPublishedArticleTags(db: Db): ArticleTagCount[] {
+  const rows = db
+    .prepare(
+      `SELECT tag.value AS tag, COUNT(*) AS count
+       FROM articles, json_each(articles.tags_json) AS tag
+       WHERE articles.status = 'published' AND articles.published_at IS NOT NULL
+       GROUP BY tag.value
+       ORDER BY count DESC, tag.value COLLATE NOCASE ASC`,
+    )
+    .all() as Array<{ tag: unknown; count: number }>
+
+  return rows
+    .filter((row): row is { tag: string; count: number } => typeof row.tag === 'string')
+    .map((row) => ({ tag: row.tag, count: row.count }))
+}
+
+export function getAdjacentPublishedArticles(
+  db: Db,
+  article: Pick<ArticleSummary, 'id' | 'publishedAt'>,
+): AdjacentArticles {
+  if (!article.publishedAt) return { previous: null, next: null }
+
+  const previous = db
+    .prepare(
+      `SELECT ${ARTICLE_SUMMARY_COLUMNS} FROM articles
+       WHERE status = 'published' AND published_at IS NOT NULL
+         AND (published_at < ? OR (published_at = ? AND id < ?))
+       ORDER BY published_at DESC, id DESC
+       LIMIT 1`,
+    )
+    .get(article.publishedAt, article.publishedAt, article.id) as ArticleSummaryRow | undefined
+
+  const next = db
+    .prepare(
+      `SELECT ${ARTICLE_SUMMARY_COLUMNS} FROM articles
+       WHERE status = 'published' AND published_at IS NOT NULL
+         AND (published_at > ? OR (published_at = ? AND id > ?))
+       ORDER BY published_at ASC, id ASC
+       LIMIT 1`,
+    )
+    .get(article.publishedAt, article.publishedAt, article.id) as ArticleSummaryRow | undefined
+
+  return {
+    previous: previous ? toSummary(previous) : null,
+    next: next ? toSummary(next) : null,
   }
 }
 

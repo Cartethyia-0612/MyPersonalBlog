@@ -323,16 +323,12 @@ useSeo(() => ({
 }
 
 .admin-table__article-link:hover {
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .admin-table__article-link:hover {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .admin-table__date {
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
   white-space: nowrap;
 }
 
@@ -344,12 +340,12 @@ useSeo(() => ({
 }
 
 .table-tags .tag {
-  font-size: 0.57rem;
+  font-size: var(--text-caption);
 }
 
 .table-tags__more {
   color: var(--muted);
-  font-size: 0.56rem;
+  font-size: var(--text-caption);
 }
 
 .table-tags__empty {
@@ -368,7 +364,7 @@ useSeo(() => ({
 
 .articles-footer > .mono {
   color: var(--muted);
-  font-size: 0.55rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.04em;
 }
 

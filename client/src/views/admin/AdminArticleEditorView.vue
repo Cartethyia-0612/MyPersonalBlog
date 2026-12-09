@@ -272,6 +272,13 @@ function handleBeforeUnload(event: BeforeUnloadEvent): void {
   event.returnValue = ''
 }
 
+function handleSaveShortcut(event: KeyboardEvent): void {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return
+  event.preventDefault()
+  if (saving.value || loading.value || deleteOpen.value) return
+  void save(isEditing.value ? form.status : 'draft')
+}
+
 onBeforeRouteLeave(() => {
   if (!dirty.value) return true
   return window.confirm('当前文章有未保存的修改，确定离开吗？')
@@ -290,11 +297,13 @@ watch(articleId, () => {
 
 onMounted(() => {
   window.addEventListener('beforeunload', handleBeforeUnload)
+  window.addEventListener('keydown', handleSaveShortcut)
   void loadArticle()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', handleBeforeUnload)
+  window.removeEventListener('keydown', handleSaveShortcut)
 })
 
 useSeo(() => ({
@@ -497,7 +506,9 @@ useSeo(() => ({
             >
               发布到前台
             </button>
-            <p class="hint">发布后文章会立即出现在前台归档和 sitemap 中。</p>
+            <p class="hint">
+              发布后文章会立即出现在前台归档和 sitemap 中。按 Ctrl / Cmd + S 可快速保存当前状态。
+            </p>
           </section>
         </aside>
       </div>
@@ -556,7 +567,7 @@ useSeo(() => ({
   padding: 5px 0 12px;
   font-family: var(--font-sans);
   font-size: clamp(1.45rem, 2.7vw, 2rem);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
 
@@ -587,23 +598,19 @@ useSeo(() => ({
   justify-content: space-between;
   gap: 9px;
   color: var(--muted);
-  font-size: 0.57rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
 .editor-side__meta {
   color: var(--muted);
-  font-size: 0.56rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.05em;
 }
 
 .editor-side__preview {
-  color: var(--brand-deep);
+  color: var(--brand-ink);
   font-size: 0.72rem;
-}
-
-:root[data-theme='dark'] .editor-side__preview {
-  color: var(--brand);
 }
 
 .cover-preview {
@@ -628,7 +635,7 @@ useSeo(() => ({
   border-radius: var(--radius-pill);
   background: rgba(4, 16, 26, 0.7);
   color: #fff;
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
 }
 
 .cover-placeholder {
@@ -641,13 +648,9 @@ useSeo(() => ({
 
 .cover-placeholder .mono {
   display: block;
-  color: var(--brand-deep);
-  font-size: 0.57rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.09em;
-}
-
-:root[data-theme='dark'] .cover-placeholder .mono {
-  color: var(--brand);
 }
 
 .cover-placeholder p {
@@ -665,7 +668,7 @@ useSeo(() => ({
 }
 
 .editor-actions .hint {
-  font-size: 0.68rem;
+  font-size: var(--text-caption);
   line-height: 1.6;
 }
 

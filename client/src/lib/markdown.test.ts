@@ -4,10 +4,13 @@ import { renderMarkdown, stripMarkdown } from './markdown'
 
 describe('markdown rendering', () => {
   it('renders headings, lists and highlighted code', () => {
-    const html = renderMarkdown('# 标题\n\n- 一\n- 二\n\n```ts\nconst answer = 42\n```')
+    const html = renderMarkdown('# 标题\n\n## 小节\n\n- 一\n- 二\n\n```ts\nconst answer = 42\n```')
     expect(html).toContain('<h1>标题</h1>')
+    expect(html).toContain('<h2 id="小节">小节</h2>')
     expect(html).toContain('<li>一</li>')
     expect(html).toContain('class="hljs"')
+    expect(html).toContain('data-language="ts"')
+    expect(html).toContain('class="language-ts"')
   })
 
   it('escapes raw HTML and strips script injection', () => {

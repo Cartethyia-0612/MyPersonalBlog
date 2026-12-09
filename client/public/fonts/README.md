@@ -2,10 +2,13 @@
 
 These files are woff2 subsets generated from the original TTFs in `.fontsrc/`.
 
-- `ESRS WenKai`: subset of LXGW WenKai GB Regular
+- `ESRS WenKai`: subsets of LXGW WenKai GB Regular and Medium
   (<https://github.com/lxgw/LxgwWenKaiGB>), SIL Open Font License 1.1.
-- `ESRS Maple Mono`: subset of Maple Mono Normal NF CN Regular
-  (<https://github.com/subframe7536/maple-font>), SIL Open Font License 1.1.
+  Medium is registered for weights 500, 600 and 700 because the family has no
+  separate Bold face; this avoids browser-synthesized faux bold.
+- `ESRS Maple Mono`: subsets of Maple Mono Normal NF CN Regular, Medium,
+  SemiBold and Bold (<https://github.com/subframe7536/maple-font>), SIL Open
+  Font License 1.1.
 
 The subsets are generated from the project's UI/article character set,
 GB2312 level-1 characters and an explicit coverage list for Japanese titles.

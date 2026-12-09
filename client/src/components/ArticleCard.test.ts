@@ -9,6 +9,7 @@ const router = createRouter({
   history: createMemoryHistory(),
   routes: [
     { path: '/', component: { template: '<div />' } },
+    { path: '/articles', name: 'articles', component: { template: '<div />' } },
     { path: '/articles/:slug', component: { template: '<div />' } },
   ],
 })
@@ -38,6 +39,7 @@ describe('ArticleCard', () => {
     })
 
     expect(wrapper.find('a[href="/articles/test-entry"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/articles?tag=Vue"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('一篇测试札记')
     expect(wrapper.text()).toContain('#Vue')
     expect(wrapper.text()).toContain('LOG_01')

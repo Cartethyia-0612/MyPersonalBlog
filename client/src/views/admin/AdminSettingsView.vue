@@ -508,14 +508,14 @@ useSeo(() => ({
 .settings-repeater__hint {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 0.6rem;
+  font-size: var(--text-caption);
   line-height: 1.6;
 }
 
 .settings-repeater__empty {
   padding: 8px 0 1px;
   color: var(--muted);
-  font-size: 0.56rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.06em;
 }
 
@@ -548,7 +548,7 @@ useSeo(() => ({
 
 .settings-code {
   color: var(--muted);
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
@@ -578,7 +578,7 @@ useSeo(() => ({
   justify-content: space-between;
   gap: 8px;
   color: var(--muted);
-  font-size: 0.57rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
@@ -605,13 +605,9 @@ useSeo(() => ({
 
 .footer-preview > p {
   margin-bottom: 2px;
-  color: var(--brand-deep);
-  font-size: 0.56rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
-}
-
-:root[data-theme='dark'] .footer-preview > p {
-  color: var(--brand);
 }
 
 .footer-preview > strong {
@@ -620,7 +616,7 @@ useSeo(() => ({
 
 .footer-preview > span {
   color: var(--muted);
-  font-size: 0.65rem;
+  font-size: var(--text-caption);
 }
 
 .footer-preview__legal {
@@ -634,12 +630,12 @@ useSeo(() => ({
 
 .footer-preview__legal span {
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
 }
 
 .settings-side__eyebrow {
   color: var(--muted);
-  font-size: 0.55rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.09em;
 }
 

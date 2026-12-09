@@ -58,18 +58,44 @@ def is_han(character: str) -> bool:
     )
 
 
-SOURCE_FONTS = {
-    "lxgw-wenkai-gb-subset.woff2": (
+SOURCE_FONTS = [
+    (
+        "lxgw-wenkai-gb-subset.woff2",
         FONT_SRC / "LXGWWenKaiGB" / "LXGWWenKaiGB-Regular.ttf",
         "ESRS WenKai",
         WENKAI_CHARSET_FILE,
     ),
-    "maple-mono-subset.woff2": (
+    (
+        "lxgw-wenkai-gb-subset-medium.woff2",
+        FONT_SRC / "LXGWWenKaiGB" / "LXGWWenKaiGB-Medium.ttf",
+        "ESRS WenKai",
+        WENKAI_CHARSET_FILE,
+    ),
+    (
+        "maple-mono-subset.woff2",
         FONT_SRC / "MapleMono" / "MapleMonoNormal-NF-CN-Regular.ttf",
         "ESRS Maple Mono",
         MAPLE_CHARSET_FILE,
     ),
-}
+    (
+        "maple-mono-subset-medium.woff2",
+        FONT_SRC / "MapleMono" / "MapleMonoNormal-NF-CN-Medium.ttf",
+        "ESRS Maple Mono",
+        MAPLE_CHARSET_FILE,
+    ),
+    (
+        "maple-mono-subset-semibold.woff2",
+        FONT_SRC / "MapleMono" / "MapleMonoNormal-NF-CN-SemiBold.ttf",
+        "ESRS Maple Mono",
+        MAPLE_CHARSET_FILE,
+    ),
+    (
+        "maple-mono-subset-bold.woff2",
+        FONT_SRC / "MapleMono" / "MapleMonoNormal-NF-CN-Bold.ttf",
+        "ESRS Maple Mono",
+        MAPLE_CHARSET_FILE,
+    ),
+]
 
 TEXT_SUFFIXES = {
     ".css",
@@ -271,10 +297,13 @@ def write_licenses() -> None:
 
 These files are woff2 subsets generated from the original TTFs in `.fontsrc/`.
 
-- `ESRS WenKai`: subset of LXGW WenKai GB Regular
+- `ESRS WenKai`: subsets of LXGW WenKai GB Regular and Medium
   (<https://github.com/lxgw/LxgwWenKaiGB>), SIL Open Font License 1.1.
-- `ESRS Maple Mono`: subset of Maple Mono Normal NF CN Regular
-  (<https://github.com/subframe7536/maple-font>), SIL Open Font License 1.1.
+  Medium is registered for weights 500, 600 and 700 because the family has no
+  separate Bold face; this avoids browser-synthesized faux bold.
+- `ESRS Maple Mono`: subsets of Maple Mono Normal NF CN Regular, Medium,
+  SemiBold and Bold (<https://github.com/subframe7536/maple-font>), SIL Open
+  Font License 1.1.
 
 The subsets are generated from the project's UI/article character set,
 GB2312 level-1 characters and an explicit coverage list for Japanese titles.
@@ -307,7 +336,7 @@ def main() -> None:
     print(f"WenKai subset charset: {len(wenkai)} characters")
     print(f"Maple subset charset: {len(maple)} characters")
 
-    for target_name, (source, family, charset_file) in SOURCE_FONTS.items():
+    for target_name, source, family, charset_file in SOURCE_FONTS:
         target = FONT_OUT / target_name
         run_subset(source, target, charset_file)
         rename_subset(target, family)

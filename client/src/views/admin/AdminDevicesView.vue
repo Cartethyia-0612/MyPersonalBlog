@@ -277,11 +277,7 @@ useSeo(() => ({
   border: 1px solid rgba(var(--brand-rgb), 0.28);
   border-radius: 14px;
   background: rgba(var(--brand-rgb), 0.1);
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .device-card__icon {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .device-card__main {
@@ -302,7 +298,7 @@ useSeo(() => ({
 .device-card__meta {
   margin-top: 5px;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -322,7 +318,7 @@ useSeo(() => ({
 .device-card__facts dt {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
 }
 
@@ -338,7 +334,7 @@ useSeo(() => ({
 
 .device-card__ua summary {
   color: var(--muted);
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
   cursor: pointer;
 }
@@ -352,7 +348,7 @@ useSeo(() => ({
   background: var(--surface-alt);
   color: var(--text-soft);
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -364,13 +360,9 @@ useSeo(() => ({
 }
 
 .device-card__current {
-  color: var(--brand-deep);
-  font-size: 0.52rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
-}
-
-:root[data-theme='dark'] .device-card__current {
-  color: var(--brand);
 }
 
 @media (max-width: 760px) {

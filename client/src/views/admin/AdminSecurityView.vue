@@ -455,13 +455,9 @@ useSeo(() => ({
 }
 
 .security-panel__eyebrow {
-  color: var(--brand-deep);
-  font-size: 0.56rem;
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
   letter-spacing: 0.1em;
-}
-
-:root[data-theme='dark'] .security-panel__eyebrow {
-  color: var(--brand);
 }
 
 .security-panel__head h2 {
@@ -488,7 +484,7 @@ useSeo(() => ({
 
 .security-facts li span:last-child {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: var(--text-caption);
   text-align: right;
 }
 
@@ -574,7 +570,7 @@ useSeo(() => ({
 
 .totp-qr span {
   color: var(--muted);
-  font-size: 0.5rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.07em;
 }
 
@@ -585,7 +581,7 @@ useSeo(() => ({
 
 .totp-setup__form > p {
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
 }
 
 .totp-code {

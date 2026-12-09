@@ -159,7 +159,7 @@ const navLinks = [
 }
 
 .footer-brand__logo small {
-  font-size: 0.54rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.14em;
   color: var(--muted);
 }
@@ -175,7 +175,7 @@ const navLinks = [
 .footer-brand__sign {
   margin-top: 12px;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.04em;
 }
 
@@ -190,7 +190,7 @@ const navLinks = [
 .footer-column__title {
   margin-bottom: 5px;
   color: var(--text-soft);
-  font-size: 0.6rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.14em;
 }
 
@@ -207,20 +207,12 @@ const navLinks = [
 
 .footer-column__rss::before {
   content: '◉';
-  color: var(--brand-deep);
-  font-size: 0.62rem;
-}
-
-:root[data-theme='dark'] .footer-column__rss::before {
-  color: var(--brand);
+  color: var(--brand-ink);
+  font-size: var(--text-caption);
 }
 
 .footer-column a:hover {
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .footer-column a:hover {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .footer-column span {
@@ -229,7 +221,7 @@ const navLinks = [
 
 .footer-column .footer-build-meta {
   color: var(--text-soft);
-  font-size: 0.58rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.03em;
 }
 
@@ -264,11 +256,7 @@ const navLinks = [
 }
 
 .footer-legal a:hover {
-  color: var(--brand-deep);
-}
-
-:root[data-theme='dark'] .footer-legal a:hover {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .footer-legal__custom {
@@ -277,7 +265,7 @@ const navLinks = [
 
 .footer-stamp {
   width: 100%;
-  font-size: 0.56rem;
+  font-size: var(--text-caption);
   letter-spacing: 0.12em;
   opacity: 0.7;
 }

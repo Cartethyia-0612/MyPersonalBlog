@@ -142,7 +142,7 @@ function go(page: number): void {
   border-color: transparent;
   background: var(--brand);
   color: #041521;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .pagination__button--arrow span {
