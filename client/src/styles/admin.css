@@ -103,7 +103,6 @@
   color: var(--brand-ink);
 }
 
-:root[data-theme='dark'] .admin-nav-link.router-link-exact-active,
 .admin-nav-link__icon {
   display: grid;
   width: 20px;

@@ -588,7 +588,6 @@ useSeo(() => ({
   font-size: var(--text-caption);
 }
 
-:root[data-theme='dark'] .seo-summary__links a,
 .seo-key-error {
   margin-top: 14px;
 }

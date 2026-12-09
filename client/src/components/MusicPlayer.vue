@@ -878,7 +878,6 @@ input[type='range']::-moz-range-thumb {
   color: var(--brand-ink);
 }
 
-:root[data-theme='dark'] .music-mode:hover,
 .music-mode span {
   display: none;
 }
@@ -1099,7 +1098,6 @@ input[type='range']::-moz-range-thumb {
   color: var(--brand-ink);
 }
 
-:root[data-theme='dark'] .mobile-volume-button:hover,
 .mobile-volume-popover {
   position: absolute;
   bottom: calc(100% + 12px);
