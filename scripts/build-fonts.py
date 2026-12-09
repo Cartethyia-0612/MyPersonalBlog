@@ -29,7 +29,7 @@ MAPLE_CHARSET_FILE = FONT_SRC / "subset-chars-maple.txt"
 # Explicit coverage requests from real article and music metadata. These are
 # kept separate from source scanning so future builds cannot silently drop
 # characters that only appear in user-generated content.
-REQUIRED_ARTICLE_CHARS = "喵嫖彳亍忐忑绫噩踵黯懵荃侃の蒟蒻馨"
+REQUIRED_ARTICLE_CHARS = "喵嫖彳亍忐忑绫噩踵黯懵荃侃の蒟蒻馨哔"
 REQUIRED_SONG_CHARS = "亞瞰簪ル実響けみきと細曠モイミ妍橘"
 REQUIRED_JAPANESE_HAN_CHARS = (
     "響愛夢願鳥島風雲桜葉楽読語話変涙唄姫黒"
