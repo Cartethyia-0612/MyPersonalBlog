@@ -636,7 +636,8 @@ useSeo(() => ({
 }
 
 .toc-drawer__panel {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   max-height: 72vh;
   gap: 12px;
   overflow: hidden;
@@ -648,6 +649,7 @@ useSeo(() => ({
 }
 
 .toc-drawer__head {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -669,8 +671,12 @@ useSeo(() => ({
 
 .toc-drawer__nav {
   display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
   gap: 3px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .toc-drawer__link {
